@@ -7,3 +7,11 @@ export type User = {
   phone: string;
   role: Role;
 };
+
+export type SignUpData = {
+  name: string;
+  email: string;
+  phone: string;
+  guardianPhone?: string;
+  password: string;
+};

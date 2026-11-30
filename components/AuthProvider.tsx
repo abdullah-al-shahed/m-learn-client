@@ -1,0 +1,92 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { api, ApiError, tokenStore } from "@/lib/api";
+import type { SignUpData, User } from "@/lib/types";
+
+type AuthContextValue = {
+  user: User | null;
+  loading: boolean; // true while we check the saved login on first load
+  signIn: (identifier: string, password: string) => Promise<User>;
+  signUp: (data: SignUpData) => Promise<User>;
+  signOut: () => void;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export default function AuthProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // On first load: if a token is saved, ask the server who this is
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restore() {
+      if (!tokenStore.get()) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const data = await api<{ user: User }>("/api/auth/me");
+        if (!cancelled) setUser(data.user);
+      } catch (error) {
+        // Only a 401 means the token is bad. A network problem keeps it.
+        if (error instanceof ApiError && error.status === 401) {
+          tokenStore.clear();
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    restore();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function signIn(identifier: string, password: string) {
+    const data = await api<{ token: string; user: User }>(
+      "/api/auth/sign-in",
+      { method: "POST", body: { identifier, password }, auth: false }
+    );
+    tokenStore.set(data.token);
+    setUser(data.user);
+    return data.user;
+  }
+
+  // Our server's sign-up does not return a token, so we sign in right after
+  async function signUp(input: SignUpData) {
+    await api("/api/auth/sign-up", {
+      method: "POST",
+      body: input,
+      auth: false,
+    });
+    return signIn(input.email, input.password);
+  }
+
+  function signOut() {
+    tokenStore.clear();
+    setUser(null);
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+// Use this in any client component: const { user, signOut } = useAuth();
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used inside <AuthProvider>");
+  }
+  return context;
+}
