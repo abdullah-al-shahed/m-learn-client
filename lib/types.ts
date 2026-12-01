@@ -15,3 +15,14 @@ export type SignUpData = {
   guardianPhone?: string;
   password: string;
 };
+
+export type Course = {
+  _id: string;
+  title: string;
+  subject: string;
+  level: string;
+  fee: number;
+  description: string;
+  image: string;
+  status: "active" | "closed";
+};
