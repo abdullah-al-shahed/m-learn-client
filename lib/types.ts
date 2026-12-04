@@ -26,3 +26,11 @@ export type Course = {
   image: string;
   status: "active" | "closed";
 };
+
+export type Lesson = {
+  _id: string;
+  title: string;
+  order: number;
+  youtubeId?: string;
+  pdfLink?: string;
+};

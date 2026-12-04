@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import CourseForm from "@/components/admin/CourseForm";
 import { api, ApiError } from "@/lib/api";
 import type { Course } from "@/lib/types";
+import Link from "next/link";
 
 export default function AdminCoursesPage() {
   const [courses, setCourses] = useState<Course[] | null>(null);
@@ -22,7 +23,7 @@ export default function AdminCoursesPage() {
       .catch((err) => {
         if (!cancelled) {
           setError(
-            err instanceof ApiError ? err.message : "Could not load courses"
+            err instanceof ApiError ? err.message : "Could not load courses",
           );
         }
       });
@@ -75,7 +76,9 @@ export default function AdminCoursesPage() {
       <div className="mt-6 space-y-3">
         {error ? (
           <div className="card text-center">
-            <p className="font-medium text-ink">We couldn&apos;t load the courses</p>
+            <p className="font-medium text-ink">
+              We couldn&apos;t load the courses
+            </p>
             <p className="mt-1 text-sm text-muted">{error}</p>
             <button onClick={retry} className="btn btn-primary mt-4">
               Try again
@@ -92,20 +95,26 @@ export default function AdminCoursesPage() {
           </>
         ) : courses.length === 0 ? (
           <div className="card text-center text-muted">
-            No courses yet. Press <strong>New course</strong> to create your first one.
+            No courses yet. Press <strong>New course</strong> to create your
+            first one.
           </div>
         ) : (
           courses.map((course) => (
-            <div
+            <Link
               key={course._id}
-              className="card flex items-center justify-between gap-4"
+              href={`/admin/courses/${course._id}`}
+              className="card flex items-center justify-between gap-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="min-w-0">
-                <h3 className="truncate font-semibold text-ink">{course.title}</h3>
+                <h3 className="truncate font-semibold text-ink">
+                  {course.title}
+                </h3>
                 <p className="mt-0.5 truncate text-sm text-muted">
                   {course.subject}
                   {course.level ? ` · ${course.level}` : ""} ·{" "}
-                  {course.fee > 0 ? `৳${course.fee.toLocaleString("en-US")}` : "Free"}
+                  {course.fee > 0
+                    ? `৳${course.fee.toLocaleString("en-US")}`
+                    : "Free"}
                 </p>
               </div>
               <span
@@ -117,7 +126,7 @@ export default function AdminCoursesPage() {
               >
                 {course.status}
               </span>
-            </div>
+            </Link>
           ))
         )}
       </div>
