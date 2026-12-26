@@ -46,3 +46,14 @@ export type Exam = {
   attemptLimit: number;
   isPublished: boolean;
 };
+export type QuestionType = "mcq" | "truefalse" | "short";
+
+export type Question = {
+  _id: string;
+  exam: string;
+  text: string;
+  type: QuestionType;
+  options: string[];
+  correctAnswer: string;
+  marks: number;
+};

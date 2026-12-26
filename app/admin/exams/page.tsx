@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ClipboardList, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import ExamForm from "@/components/admin/ExamForm";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { Course, Exam } from "@/lib/types";
+import Link from "next/link";
 
 export default function AdminExamsPage() {
   const [exams, setExams] = useState<Exam[] | null>(null);
@@ -31,7 +32,9 @@ export default function AdminExamsPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : "Could not load exams");
+          setError(
+            err instanceof ApiError ? err.message : "Could not load exams",
+          );
         }
       });
 
@@ -63,13 +66,17 @@ export default function AdminExamsPage() {
           ? previous.map((item) =>
               item._id === exam._id
                 ? { ...item, isPublished: data.exam.isPublished }
-                : item
+                : item,
             )
-          : previous
+          : previous,
       );
-      toast.success(data.exam.isPublished ? "Exam published" : "Exam unpublished");
+      toast.success(
+        data.exam.isPublished ? "Exam published" : "Exam unpublished",
+      );
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+      toast.error(
+        err instanceof ApiError ? err.message : "Something went wrong",
+      );
     } finally {
       setBusyId(null);
     }
@@ -80,7 +87,9 @@ export default function AdminExamsPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-ink">Exams</h1>
-          <p className="mt-1 text-muted">Create exams and publish them to students.</p>
+          <p className="mt-1 text-muted">
+            Create exams and publish them to students.
+          </p>
         </div>
         <button
           onClick={() => setShowForm((value) => !value)}
@@ -107,7 +116,9 @@ export default function AdminExamsPage() {
       <div className="mt-6 space-y-3">
         {error ? (
           <div className="card text-center">
-            <p className="font-medium text-ink">We couldn&apos;t load the exams</p>
+            <p className="font-medium text-ink">
+              We couldn&apos;t load the exams
+            </p>
             <p className="mt-1 text-sm text-muted">{error}</p>
             <button onClick={retry} className="btn btn-primary mt-4">
               Try again
@@ -125,7 +136,8 @@ export default function AdminExamsPage() {
           </>
         ) : exams.length === 0 ? (
           <div className="card text-center text-muted">
-            No exams yet. Press <strong>New exam</strong> to create the first one.
+            No exams yet. Press <strong>New exam</strong> to create the first
+            one.
           </div>
         ) : (
           exams.map((exam) => {
@@ -136,7 +148,9 @@ export default function AdminExamsPage() {
               <div key={exam._id} className="card space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate font-semibold text-ink">{exam.title}</h3>
+                    <h3 className="truncate font-semibold text-ink">
+                      {exam.title}
+                    </h3>
                     <p className="mt-0.5 truncate text-sm text-muted">
                       {exam.course?.title}
                     </p>
@@ -155,15 +169,21 @@ export default function AdminExamsPage() {
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
                   <div>
                     <dt className="text-muted">Opens</dt>
-                    <dd className="font-medium text-ink">{formatDateTime(exam.startAt)}</dd>
+                    <dd className="font-medium text-ink">
+                      {formatDateTime(exam.startAt)}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted">Closes</dt>
-                    <dd className="font-medium text-ink">{formatDateTime(exam.endAt)}</dd>
+                    <dd className="font-medium text-ink">
+                      {formatDateTime(exam.endAt)}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted">Duration</dt>
-                    <dd className="font-medium text-ink">{exam.durationMin} min</dd>
+                    <dd className="font-medium text-ink">
+                      {exam.durationMin} min
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted">Total marks</dt>
@@ -177,10 +197,26 @@ export default function AdminExamsPage() {
                     disabled={busy || (!exam.isPublished && noQuestions)}
                     className={`btn ${exam.isPublished ? "btn-outline" : "btn-primary"}`}
                   >
-                    {busy ? <Spinner /> : exam.isPublished ? "Unpublish" : "Publish"}
+                    {busy ? (
+                      <Spinner />
+                    ) : exam.isPublished ? (
+                      "Unpublish"
+                    ) : (
+                      "Publish"
+                    )}
                   </button>
+
+                  <Link
+                    href={`/admin/exams/${exam._id}`}
+                    className="btn btn-outline"
+                    >
+                    <ClipboardList size={18} /> Questions
+                  </Link>
+
                   {!exam.isPublished && noQuestions && (
-                    <p className="text-xs text-muted">Add questions before publishing.</p>
+                    <p className="text-xs text-muted">
+                      Add questions before publishing.
+                    </p>
                   )}
                 </div>
               </div>
