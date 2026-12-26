@@ -65,3 +65,17 @@ export type ExamQuestion = {
   options: string[];
   marks: number;
 };
+export type AttemptSummary = {
+  _id: string;
+  status: "in_progress" | "submitted";
+  score?: number;
+  totalMarks?: number;
+  needsReview?: boolean;
+  submittedAt?: string;
+  startedAt?: string;
+  exam: {
+    _id: string;
+    title: string;
+    passMarks?: number;
+  };
+};
