@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ClipboardList, Plus, X } from "lucide-react";
+import { ClipboardList, Plus, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import ExamForm from "@/components/admin/ExamForm";
 import Spinner from "@/components/Spinner";
@@ -209,8 +209,15 @@ export default function AdminExamsPage() {
                   <Link
                     href={`/admin/exams/${exam._id}`}
                     className="btn btn-outline"
-                    >
+                  >
                     <ClipboardList size={18} /> Questions
+                  </Link>
+
+                  <Link
+                    href={`/admin/exams/${exam._id}/results`}
+                    className="btn btn-outline"
+                  >
+                    <Trophy size={18} /> Results
                   </Link>
 
                   {!exam.isPublished && noQuestions && (

@@ -6,6 +6,7 @@ export type User = {
   email: string;
   phone: string;
   role: Role;
+  studentId?: string;
 };
 
 export type SignUpData = {
@@ -95,4 +96,20 @@ export type ResultDetail = {
   passed: boolean | null;
   correctAnswersVisible: boolean;
   questions: ResultQuestion[];
+};
+
+export type ExamResultRow = {
+  attemptId: string;
+  student: { _id: string; name: string; phone: string; email?: string; studentId?: string } | null;
+  score: number;
+  totalMarks: number;
+  needsReview: boolean;
+  passed: boolean | null;
+  submittedAt: string;
+};
+
+export type ExamResultsResponse = {
+  exam: { _id: string; title: string; passMarks: number; totalMarks: number };
+  count: number;
+  results: ExamResultRow[];
 };

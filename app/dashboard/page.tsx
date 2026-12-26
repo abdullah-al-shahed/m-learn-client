@@ -17,7 +17,7 @@ function ResultCard({ result }: { result: ResultSummary }) {
     result.passed !== null && result.exam !== null && result.exam.passMarks > 0;
 
   return (
-        <Link
+    <Link
       href={`/results/${result.attemptId}`}
       className="card flex items-center justify-between gap-4 transition hover:shadow-md"
     >
@@ -124,6 +124,11 @@ export default function DashboardPage() {
         <div className="animate-fade-up rounded-2xl bg-gradient-to-br from-brand-800 to-brand-600 p-6 text-white">
           <p className="text-sm text-brand-100">Welcome back</p>
           <h1 className="mt-1 text-2xl font-bold">{user.name}</h1>
+          {user.studentId && (
+            <p className="mt-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
+              Student ID: {user.studentId}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap gap-3">
             <Link href="/exams" className="btn btn-accent">
               <ClipboardList size={18} /> Go to exams
