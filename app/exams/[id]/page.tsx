@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Play,
+} from "lucide-react";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
@@ -20,9 +27,29 @@ type StartResponse = {
   serverTime?: string;
 };
 
-type Phase = "loading" | "intro" | "running" | "error";
+type Phase = "loading" | "intro" | "running" | "submitted" | "error";
+type SaveState = "saved" | "pending" | "saving" | "offline";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
+const AUTOSAVE_MS = 30000;
+const backupKey = (attemptId: string) => `mla_attempt_${attemptId}`;
+function currentTime(): number {
+  return Date.now();
+}
+
+function formatClock(total: number): string {
+  const h = Math.floor(total / 3600);
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+}
+
+const SAVE_LABEL: Record<SaveState, { text: string; dot: string }> = {
+  saved: { text: "Saved", dot: "bg-success" },
+  pending: { text: "Unsaved changes", dot: "bg-accent-500" },
+  saving: { text: "Saving...", dot: "bg-accent-500" },
+  offline: { text: "Not saved, will retry", dot: "bg-danger" },
+};
 
 export default function TakeExamPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +65,26 @@ export default function TakeExamPage() {
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState(0);
+
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  // Refs hold values that timers and callbacks must always see fresh
+  const answersRef = useRef<Record<string, string>>({});
+  const dirtyRef = useRef<Set<string>>(new Set());
+  const offsetRef = useRef(0); // server time minus device time
+  const endsAtRef = useRef(0);
+  const savingRef = useRef(false);
+  const submittingRef = useRef(false);
+  const submittedRef = useRef(false);
+
+  const secondsLeft = useCallback(() => {
+    const serverNow = currentTime() + offsetRef.current;
+    return Math.max(0, Math.ceil((endsAtRef.current - serverNow) / 1000));
+  }, []);
 
   // Must be signed in
   useEffect(() => {
@@ -63,7 +110,9 @@ export default function TakeExamPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err instanceof ApiError ? err.message : "Could not load the exam");
+        setError(
+          err instanceof ApiError ? err.message : "Could not load the exam",
+        );
         setPhase("error");
       });
 
@@ -80,14 +129,45 @@ export default function TakeExamPage() {
       const data = await api<StartResponse>(`/api/exams/${id}/start`, {
         method: "POST",
       });
-      console.log("start response:", data);
-      setAttemptId(data.attempt._id);
+
+      const aid = data.attempt._id;
+      const merged: Record<string, string> = {
+        ...(data.attempt.answers ?? {}),
+      };
+
+      // Answers kept on this phone that the server may not have yet
+      try {
+        const raw = localStorage.getItem(backupKey(aid));
+        if (raw) {
+          const local = JSON.parse(raw) as Record<string, string>;
+          for (const [qid, value] of Object.entries(local)) {
+            if (merged[qid] !== value) {
+              merged[qid] = value;
+              dirtyRef.current.add(qid);
+            }
+          }
+        }
+      } catch {
+        /* ignore a broken backup */
+      }
+
+      answersRef.current = merged;
+      offsetRef.current = data.serverTime
+        ? new Date(data.serverTime).getTime() - currentTime()
+        : 0;
+      endsAtRef.current = new Date(data.attempt.endsAt).getTime();
+
+      setAttemptId(aid);
       setQuestions(data.questions);
-      setAnswers(data.attempt.answers ?? {});
+      setAnswers(merged);
       setCurrent(0);
+      setRemaining(secondsLeft());
+      setSaveState(dirtyRef.current.size ? "pending" : "saved");
       setPhase("running");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not start the exam");
+      setError(
+        err instanceof ApiError ? err.message : "Could not start the exam",
+      );
       setPhase("error");
     } finally {
       setStarting(false);
@@ -95,8 +175,143 @@ export default function TakeExamPage() {
   }
 
   function setAnswer(questionId: string, value: string) {
-    setAnswers((prev) => ({ ...prev, [questionId]: value }));
+    answersRef.current = { ...answersRef.current, [questionId]: value };
+    dirtyRef.current.add(questionId);
+    setAnswers(answersRef.current);
+    setSaveState("pending");
+    try {
+      localStorage.setItem(
+        backupKey(attemptId),
+        JSON.stringify(answersRef.current),
+      );
+    } catch {
+      /* storage full or blocked, server save still works */
+    }
   }
+
+  // Send only the changed answers to the server
+  const saveNow = useCallback(async (): Promise<boolean> => {
+    if (!attemptId) return true;
+
+    while (savingRef.current) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    if (dirtyRef.current.size === 0) return true;
+
+    const ids = Array.from(dirtyRef.current);
+    const payload: Record<string, string> = {};
+    ids.forEach((qid) => {
+      payload[qid] = answersRef.current[qid] ?? "";
+    });
+
+    savingRef.current = true;
+    setSaveState("saving");
+    try {
+      await api(`/api/attempts/${attemptId}/answers`, {
+        method: "PATCH",
+        body: { answers: payload },
+      });
+      // Keep it marked dirty if the student changed it again while saving
+      ids.forEach((qid) => {
+        if ((answersRef.current[qid] ?? "") === payload[qid]) {
+          dirtyRef.current.delete(qid);
+        }
+      });
+      setSaveState(dirtyRef.current.size ? "pending" : "saved");
+      return true;
+    } catch (err) {
+      console.error("Auto-save failed:", err);
+      setSaveState("offline");
+      return false;
+    } finally {
+      savingRef.current = false;
+    }
+  }, [attemptId]);
+
+  const submitExam = useCallback(
+    async (auto: boolean) => {
+      if (submittedRef.current || submittingRef.current) return;
+      submittingRef.current = true;
+      setSubmitting(true);
+      setSubmitError("");
+
+      try {
+        const saved = await saveNow();
+        // A manual submit must not lose answers. At time-up we submit regardless.
+        if (!saved && !auto) {
+          setSubmitError(
+            "We couldn't save your latest answers. Check your internet and try again.",
+          );
+          return;
+        }
+
+        await api(`/api/attempts/${attemptId}/submit`, { method: "POST" });
+        submittedRef.current = true;
+        try {
+          localStorage.removeItem(backupKey(attemptId));
+        } catch {
+          /* ignore */
+        }
+        setConfirmOpen(false);
+        setPhase("submitted");
+      } catch (err) {
+        setSubmitError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not submit. Please try again.",
+        );
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [attemptId, saveNow],
+  );
+
+  // Countdown: recalculated from the server-adjusted clock every second
+  useEffect(() => {
+    if (phase !== "running") return;
+    const tick = () => setRemaining(secondsLeft());
+    const timer = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [phase, secondsLeft]);
+
+  // Auto-save every 30s, and as soon as the internet comes back
+  useEffect(() => {
+    if (phase !== "running") return;
+    const timer = setInterval(() => {
+      saveNow();
+    }, AUTOSAVE_MS);
+    const onOnline = () => {
+      saveNow();
+    };
+    window.addEventListener("online", onOnline);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [phase, saveNow]);
+
+  // Time is up: submit now, and keep retrying if the network is down
+  useEffect(() => {
+    if (phase !== "running" || remaining !== 0) return;
+
+    const first = setTimeout(() => {
+      submitExam(true);
+    }, 0);
+    const retry = setInterval(() => {
+      submitExam(true);
+    }, 5000);
+
+    return () => {
+      clearTimeout(first);
+      clearInterval(retry);
+    };
+  }, [phase, remaining, submitExam]);
 
   /* ---------- Screens ---------- */
 
@@ -115,6 +330,24 @@ export default function TakeExamPage() {
           <p className="font-semibold text-ink">We can&apos;t open this exam</p>
           <p className="mt-2 text-sm text-muted">{error}</p>
           <Link href="/exams" className="btn btn-primary mt-5">
+            Back to exams
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "submitted") {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
+        <div className="card animate-fade-up w-full text-center">
+          <CheckCircle2 size={56} className="mx-auto text-success" />
+          <h1 className="mt-4 text-2xl font-bold text-ink">Exam submitted</h1>
+          <p className="mt-2 text-muted">
+            Your answers have been received. Results will be available after the
+            exam closes.
+          </p>
+          <Link href="/exams" className="btn btn-primary mt-6 w-full">
             Back to exams
           </Link>
         </div>
@@ -141,15 +374,21 @@ export default function TakeExamPage() {
           <dl className="grid grid-cols-2 gap-4 rounded-xl bg-brand-50 p-4 text-sm">
             <div>
               <dt className="text-muted">Duration</dt>
-              <dd className="text-lg font-semibold text-brand-800">{exam.durationMin} min</dd>
+              <dd className="text-lg font-semibold text-brand-800">
+                {exam.durationMin} min
+              </dd>
             </div>
             <div>
               <dt className="text-muted">Total marks</dt>
-              <dd className="text-lg font-semibold text-brand-800">{exam.totalMarks}</dd>
+              <dd className="text-lg font-semibold text-brand-800">
+                {exam.totalMarks}
+              </dd>
             </div>
             <div className="col-span-2">
               <dt className="text-muted">Closes at</dt>
-              <dd className="font-medium text-ink">{formatDateTime(exam.endAt)}</dd>
+              <dd className="font-medium text-ink">
+                {formatDateTime(exam.endAt)}
+              </dd>
             </div>
           </dl>
 
@@ -160,7 +399,11 @@ export default function TakeExamPage() {
             <li>Keep your internet connection on until you submit.</li>
           </ul>
 
-          <button onClick={handleStart} disabled={starting} className="btn btn-primary w-full">
+          <button
+            onClick={handleStart}
+            disabled={starting}
+            className="btn btn-primary w-full"
+          >
             {starting ? (
               <>
                 <Spinner /> Starting...
@@ -182,13 +425,20 @@ export default function TakeExamPage() {
   if (!question) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
-        <div className="card w-full text-center text-muted">This exam has no questions.</div>
+        <div className="card w-full text-center text-muted">
+          This exam has no questions.
+        </div>
       </div>
     );
   }
 
-  const answeredCount = questions.filter((q) => (answers[q._id] ?? "").trim() !== "").length;
+  const answeredCount = questions.filter(
+    (q) => (answers[q._id] ?? "").trim() !== "",
+  ).length;
   const isLast = current === questions.length - 1;
+  const timeUp = remaining === 0;
+  const lowTime = remaining !== null && remaining <= 300;
+  const save = SAVE_LABEL[saveState];
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -196,12 +446,30 @@ export default function TakeExamPage() {
       <header className="sticky top-0 z-10 border-b border-line bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">{exam?.title}</p>
+            <p className="truncate text-sm font-semibold text-ink">
+              {exam?.title}
+            </p>
             <p className="text-xs text-muted">
-              Question {current + 1} of {questions.length} · {answeredCount} answered
+              Question {current + 1} of {questions.length} · {answeredCount}{" "}
+              answered
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+              <span className={`h-1.5 w-1.5 rounded-full ${save.dot}`} />
+              {save.text}
             </p>
           </div>
-          {/* Timer goes here in the next step */}
+
+          <div
+            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 font-mono text-lg font-bold tabular-nums ${
+              lowTime
+                ? "animate-pulse bg-red-50 text-danger"
+                : "bg-brand-50 text-brand-800"
+            }`}
+            aria-label="Time left"
+          >
+            <Clock size={18} />
+            {remaining === null ? "--:--" : formatClock(remaining)}
+          </div>
         </div>
         <div className="h-1 bg-slate-100">
           <div
@@ -226,8 +494,8 @@ export default function TakeExamPage() {
                   active
                     ? "bg-brand-800 text-white ring-2 ring-accent-400"
                     : answered
-                    ? "bg-brand-100 text-brand-800"
-                    : "bg-white text-muted ring-1 ring-line"
+                      ? "bg-brand-100 text-brand-800"
+                      : "bg-white text-muted ring-1 ring-line"
                 }`}
               >
                 {index + 1}
@@ -238,7 +506,9 @@ export default function TakeExamPage() {
 
         <div key={question._id} className="card animate-fade-up space-y-5">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-lg font-medium leading-relaxed text-ink">{question.text}</p>
+            <p className="text-lg font-medium leading-relaxed text-ink">
+              {question.text}
+            </p>
             <span className="shrink-0 rounded-full bg-accent-400/20 px-2.5 py-1 text-xs font-semibold text-ink">
               {question.marks} {question.marks === 1 ? "mark" : "marks"}
             </span>
@@ -260,7 +530,9 @@ export default function TakeExamPage() {
                   >
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                        selected ? "bg-brand-600 text-white" : "bg-slate-100 text-muted"
+                        selected
+                          ? "bg-brand-600 text-white"
+                          : "bg-slate-100 text-muted"
                       }`}
                     >
                       {LETTERS[index]}
@@ -317,14 +589,85 @@ export default function TakeExamPage() {
           </button>
 
           {isLast ? (
-            <span className="text-sm text-muted">Submit comes next step</span>
+            <button
+              onClick={() => {
+                setSubmitError("");
+                setConfirmOpen(true);
+              }}
+              className="btn btn-accent"
+            >
+              Submit exam
+            </button>
           ) : (
-            <button onClick={() => setCurrent((n) => n + 1)} className="btn btn-primary">
+            <button
+              onClick={() => setCurrent((n) => n + 1)}
+              className="btn btn-primary"
+            >
               Next <ChevronRight size={18} />
             </button>
           )}
         </div>
       </footer>
+
+      {/* Confirm submit */}
+      {confirmOpen && !timeUp && (
+        <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
+          <div className="card animate-fade-up w-full max-w-sm space-y-4">
+            <h2 className="text-lg font-semibold text-ink">
+              Submit your exam?
+            </h2>
+            <p className="text-sm text-muted">
+              You answered <strong className="text-ink">{answeredCount}</strong>{" "}
+              of <strong className="text-ink">{questions.length}</strong>{" "}
+              questions.
+              {answeredCount < questions.length &&
+                " Unanswered questions get zero marks."}{" "}
+              You can&apos;t change answers after submitting.
+            </p>
+
+            {submitError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+              >
+                {submitError}
+              </div>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmOpen(false)}
+                disabled={submitting}
+                className="btn btn-outline flex-1"
+              >
+                Keep working
+              </button>
+              <button
+                onClick={() => submitExam(false)}
+                disabled={submitting}
+                className="btn btn-primary flex-1"
+              >
+                {submitting ? <Spinner /> : "Submit"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Time is up */}
+      {timeUp && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
+          <div className="card w-full max-w-sm space-y-3 text-center">
+            <Spinner />
+            <p className="font-semibold text-ink">
+              Time&apos;s up. Submitting your exam...
+            </p>
+            {submitError && (
+              <p className="text-sm text-danger">{submitError} Retrying...</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
