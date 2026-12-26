@@ -34,3 +34,15 @@ export type Lesson = {
   youtubeId?: string;
   pdfLink?: string;
 };
+export type Exam = {
+  _id: string;
+  title: string;
+  course: { _id: string; title: string };
+  startAt: string;
+  endAt: string;
+  durationMin: number;
+  totalMarks: number;
+  passMarks: number;
+  attemptLimit: number;
+  isPublished: boolean;
+};

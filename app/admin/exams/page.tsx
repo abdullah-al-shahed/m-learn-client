@@ -1,5 +1,193 @@
-import ComingSoon from "@/components/ComingSoon";
+"use client";
+
+import { useEffect, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { toast } from "sonner";
+import ExamForm from "@/components/admin/ExamForm";
+import Spinner from "@/components/Spinner";
+import { api, ApiError } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import type { Course, Exam } from "@/lib/types";
 
 export default function AdminExamsPage() {
-  return <ComingSoon title="Exams" />;
+  const [exams, setExams] = useState<Exam[] | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [showForm, setShowForm] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      api<{ exams: Exam[] }>("/api/exams/admin/all"),
+      api<{ courses: Course[] }>("/api/courses/admin/all"),
+    ])
+      .then(([examData, courseData]) => {
+        if (cancelled) return;
+        setExams(examData.exams);
+        setCourses(courseData.courses);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : "Could not load exams");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  function retry() {
+    setError("");
+    setExams(null);
+    setAttempt((n) => n + 1);
+  }
+
+  function handleCreated(exam: Exam) {
+    setExams((previous) => [exam, ...(previous ?? [])]);
+    setShowForm(false);
+  }
+
+  async function togglePublish(exam: Exam) {
+    setBusyId(exam._id);
+    try {
+      const data = await api<{ exam: Exam }>(`/api/exams/${exam._id}`, {
+        method: "PATCH",
+        body: { isPublished: !exam.isPublished },
+      });
+      setExams((previous) =>
+        previous
+          ? previous.map((item) =>
+              item._id === exam._id
+                ? { ...item, isPublished: data.exam.isPublished }
+                : item
+            )
+          : previous
+      );
+      toast.success(data.exam.isPublished ? "Exam published" : "Exam unpublished");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Exams</h1>
+          <p className="mt-1 text-muted">Create exams and publish them to students.</p>
+        </div>
+        <button
+          onClick={() => setShowForm((value) => !value)}
+          className={`btn shrink-0 ${showForm ? "btn-outline" : "btn-primary"}`}
+        >
+          {showForm ? (
+            <>
+              <X size={18} /> Close
+            </>
+          ) : (
+            <>
+              <Plus size={18} /> New exam
+            </>
+          )}
+        </button>
+      </div>
+
+      {showForm && (
+        <div className="mt-6">
+          <ExamForm courses={courses} onCreated={handleCreated} />
+        </div>
+      )}
+
+      <div className="mt-6 space-y-3">
+        {error ? (
+          <div className="card text-center">
+            <p className="font-medium text-ink">We couldn&apos;t load the exams</p>
+            <p className="mt-1 text-sm text-muted">{error}</p>
+            <button onClick={retry} className="btn btn-primary mt-4">
+              Try again
+            </button>
+          </div>
+        ) : exams === null ? (
+          <>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="card space-y-3">
+                <div className="h-5 w-1/2 animate-pulse rounded bg-slate-200" />
+                <div className="h-4 w-1/3 animate-pulse rounded bg-slate-200" />
+                <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200" />
+              </div>
+            ))}
+          </>
+        ) : exams.length === 0 ? (
+          <div className="card text-center text-muted">
+            No exams yet. Press <strong>New exam</strong> to create the first one.
+          </div>
+        ) : (
+          exams.map((exam) => {
+            const noQuestions = exam.totalMarks === 0;
+            const busy = busyId === exam._id;
+
+            return (
+              <div key={exam._id} className="card space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate font-semibold text-ink">{exam.title}</h3>
+                    <p className="mt-0.5 truncate text-sm text-muted">
+                      {exam.course?.title}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      exam.isPublished
+                        ? "bg-green-100 text-success"
+                        : "bg-slate-100 text-muted"
+                    }`}
+                  >
+                    {exam.isPublished ? "Published" : "Draft"}
+                  </span>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+                  <div>
+                    <dt className="text-muted">Opens</dt>
+                    <dd className="font-medium text-ink">{formatDateTime(exam.startAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Closes</dt>
+                    <dd className="font-medium text-ink">{formatDateTime(exam.endAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Duration</dt>
+                    <dd className="font-medium text-ink">{exam.durationMin} min</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Total marks</dt>
+                    <dd className="font-medium text-ink">{exam.totalMarks}</dd>
+                  </div>
+                </dl>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => togglePublish(exam)}
+                    disabled={busy || (!exam.isPublished && noQuestions)}
+                    className={`btn ${exam.isPublished ? "btn-outline" : "btn-primary"}`}
+                  >
+                    {busy ? <Spinner /> : exam.isPublished ? "Unpublish" : "Publish"}
+                  </button>
+                  {!exam.isPublished && noQuestions && (
+                    <p className="text-xs text-muted">Add questions before publishing.</p>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
 }
