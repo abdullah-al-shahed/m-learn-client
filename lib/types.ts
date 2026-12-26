@@ -57,3 +57,11 @@ export type Question = {
   correctAnswer: string;
   marks: number;
 };
+
+export type ExamQuestion = {
+  _id: string;
+  text: string;
+  type: "mcq" | "truefalse" | "short";
+  options: string[];
+  marks: number;
+};
