@@ -74,3 +74,25 @@ export type ResultSummary = {
   passed: boolean | null; // null while short answers wait for marking
   submittedAt: string;
 };
+export type ResultQuestion = {
+  questionId: string;
+  text: string;
+  type: "mcq" | "truefalse" | "short";
+  options: string[];
+  marks: number;
+  yourAnswer: string;
+  marksObtained: number | null; // null = short answer waiting for the teacher
+  correctAnswer?: string; // only present after the exam closes
+};
+
+export type ResultDetail = {
+  attemptId: string;
+  exam: { _id: string; title: string; passMarks: number };
+  submittedAt: string;
+  score: number;
+  totalMarks: number;
+  needsReview: boolean;
+  passed: boolean | null;
+  correctAnswersVisible: boolean;
+  questions: ResultQuestion[];
+};

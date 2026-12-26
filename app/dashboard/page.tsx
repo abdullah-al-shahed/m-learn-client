@@ -17,7 +17,10 @@ function ResultCard({ result }: { result: ResultSummary }) {
     result.passed !== null && result.exam !== null && result.exam.passMarks > 0;
 
   return (
-    <div className="card flex items-center justify-between gap-4">
+        <Link
+      href={`/results/${result.attemptId}`}
+      className="card flex items-center justify-between gap-4 transition hover:shadow-md"
+    >
       <div className="min-w-0">
         <h3 className="truncate font-semibold text-ink">
           {result.exam?.title ?? "Removed exam"}
@@ -55,7 +58,7 @@ function ResultCard({ result }: { result: ResultSummary }) {
           </>
         )}
       </div>
-    </div>
+    </Link>
   );
 }
 

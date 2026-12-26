@@ -1,0 +1,262 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Lock } from "lucide-react";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import Spinner from "@/components/Spinner";
+import { useAuth } from "@/components/AuthProvider";
+import { api, ApiError } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import type { ResultDetail, ResultQuestion } from "@/lib/types";
+
+const LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+type Verdict = { label: string; className: string };
+
+function verdictOf(q: ResultQuestion): Verdict {
+  if (q.type === "short") {
+    if (q.marksObtained === null) {
+      return { label: "Awaiting marking", className: "bg-amber-100 text-amber-700" };
+    }
+    if (q.yourAnswer.trim() === "") {
+      return { label: "Not answered", className: "bg-slate-100 text-muted" };
+    }
+    return { label: "Marked", className: "bg-brand-50 text-brand-800" };
+  }
+  if (q.yourAnswer.trim() === "") {
+    return { label: "Not answered", className: "bg-slate-100 text-muted" };
+  }
+  if (q.marksObtained === q.marks) {
+    return { label: "Correct", className: "bg-green-100 text-success" };
+  }
+  return { label: "Wrong", className: "bg-red-100 text-danger" };
+}
+
+function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number; reveal: boolean }) {
+  const verdict = verdictOf(q);
+
+  return (
+    <li className="card space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-800">
+            {index + 1}
+          </span>
+          <p className="font-medium leading-relaxed text-ink">{q.text}</p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${verdict.className}`}
+        >
+          {verdict.label}
+        </span>
+      </div>
+
+      {q.type === "mcq" && (
+        <ul className="space-y-2 pl-10">
+          {q.options.map((option, i) => {
+            const picked = q.yourAnswer === String(i);
+            const isCorrect = reveal && q.correctAnswer === String(i);
+            const style = isCorrect
+              ? "border-success bg-green-50"
+              : picked
+              ? reveal
+                ? "border-danger bg-red-50"
+                : "border-brand-600 bg-brand-50"
+              : "border-line bg-white";
+
+            return (
+              <li
+                key={i}
+                className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2 text-sm ${style}`}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-muted ring-1 ring-line">
+                  {LETTERS[i]}
+                </span>
+                <span className="flex-1 text-ink">{option}</span>
+                {picked && <span className="text-xs font-semibold text-muted">Your answer</span>}
+                {isCorrect && <span className="text-xs font-semibold text-success">Correct</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {q.type === "truefalse" && (
+        <div className="space-y-1 pl-10 text-sm">
+          <p className="text-muted">
+            Your answer:{" "}
+            <span className="font-semibold capitalize text-ink">{q.yourAnswer || "none"}</span>
+          </p>
+          {reveal && q.correctAnswer && (
+            <p className="text-muted">
+              Correct answer:{" "}
+              <span className="font-semibold capitalize text-success">{q.correctAnswer}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {q.type === "short" && (
+        <div className="space-y-3 pl-10 text-sm">
+          <div>
+            <p className="mb-1 text-muted">Your answer</p>
+            <p className="whitespace-pre-wrap rounded-xl bg-slate-50 px-3 py-2 text-ink">
+              {q.yourAnswer || "No answer"}
+            </p>
+          </div>
+          {reveal && q.correctAnswer && (
+            <div>
+              <p className="mb-1 text-muted">Model answer</p>
+              <p className="whitespace-pre-wrap rounded-xl bg-green-50 px-3 py-2 text-ink">
+                {q.correctAnswer}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <p className="pl-10 text-sm font-semibold text-ink">
+        {q.marksObtained === null ? "?" : q.marksObtained}
+        <span className="font-medium text-muted"> / {q.marks} marks</span>
+      </p>
+    </li>
+  );
+}
+
+export default function ResultPage() {
+  const { attemptId } = useParams<{ attemptId: string }>();
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  const [result, setResult] = useState<ResultDetail | null>(null);
+  const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    if (!authLoading && !user) router.replace("/sign-in");
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let cancelled = false;
+
+    api<ResultDetail>(`/api/attempts/${attemptId}/result`)
+      .then((data) => {
+        if (!cancelled) setResult(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : "Could not load the result");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attemptId, authLoading, user, retryKey]);
+
+  function retry() {
+    setError("");
+    setResult(null);
+    setRetryKey((n) => n + 1);
+  }
+
+  if (authLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  const showPassBadge =
+    result !== null && result.passed !== null && result.exam.passMarks > 0;
+
+  return (
+    <>
+      <Navbar />
+      <main className="mx-auto min-h-[70vh] max-w-2xl px-4 py-8">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"
+        >
+          <ArrowLeft size={16} /> My results
+        </Link>
+
+        {error ? (
+          <div className="card mt-4 text-center">
+            <p className="font-medium text-ink">We couldn&apos;t load this result</p>
+            <p className="mt-1 text-sm text-muted">{error}</p>
+            <button onClick={retry} className="btn btn-primary mt-4">
+              Try again
+            </button>
+          </div>
+        ) : result === null ? (
+          <div className="mt-4 space-y-3">
+            <div className="card h-36 animate-pulse bg-slate-100" />
+            <div className="card h-40 animate-pulse bg-slate-100" />
+          </div>
+        ) : (
+          <>
+            {/* Summary */}
+            <div className="animate-fade-up mt-4 rounded-2xl bg-gradient-to-br from-brand-800 to-brand-600 p-6 text-white">
+              <p className="text-sm text-brand-100">{result.exam.title}</p>
+
+              {result.needsReview ? (
+                <>
+                  <p className="mt-2 text-xl font-bold">Awaiting marking</p>
+                  <p className="mt-1 text-sm text-brand-100">
+                    Your short answers are not marked yet. Your score so far is {result.score} of{" "}
+                    {result.totalMarks}.
+                  </p>
+                </>
+              ) : (
+                <div className="mt-2 flex flex-wrap items-end gap-3">
+                  <p className="text-5xl font-bold">
+                    {result.score}
+                    <span className="text-xl font-medium text-brand-100"> / {result.totalMarks}</span>
+                  </p>
+                  {showPassBadge && (
+                    <span
+                      className={`mb-1 rounded-full px-3 py-1 text-sm font-semibold ${
+                        result.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
+                      }`}
+                    >
+                      {result.passed ? "Passed" : "Not passed"}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <p className="mt-4 text-xs text-brand-100">
+                Submitted {formatDateTime(result.submittedAt)}
+              </p>
+            </div>
+
+            {!result.correctAnswersVisible && (
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <Lock size={18} className="mt-0.5 shrink-0" />
+                <p>Correct answers will be shown after the exam closes for everyone.</p>
+              </div>
+            )}
+
+            <ol className="mt-6 space-y-4">
+              {result.questions.map((q, index) => (
+                <QuestionResult
+                  key={q.questionId}
+                  q={q}
+                  index={index}
+                  reveal={result.correctAnswersVisible}
+                />
+              ))}
+            </ol>
+          </>
+        )}
+      </main>
+      <Footer />
+    </>
+  );
+}
