@@ -113,3 +113,12 @@ export type ExamResultsResponse = {
   count: number;
   results: ExamResultRow[];
 };
+export type ReviewDetail = ResultDetail & {
+  student: {
+    _id: string;
+    name: string;
+    phone: string;
+    email?: string;
+    studentId?: string;
+  } | null;
+};
