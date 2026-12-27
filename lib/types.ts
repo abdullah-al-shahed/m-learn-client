@@ -100,7 +100,13 @@ export type ResultDetail = {
 
 export type ExamResultRow = {
   attemptId: string;
-  student: { _id: string; name: string; phone: string; email?: string; studentId?: string } | null;
+  student: {
+    _id: string;
+    name: string;
+    phone: string;
+    email?: string;
+    studentId?: string;
+  } | null;
   score: number;
   totalMarks: number;
   needsReview: boolean;
@@ -130,3 +136,7 @@ export type AdminStats = {
   publishedExams: number;
   needsMarking: number;
 };
+export type AdminCourse = Course & { 
+  status?: "active" | "closed" 
+};
+
