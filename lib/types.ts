@@ -122,3 +122,11 @@ export type ReviewDetail = ResultDetail & {
     studentId?: string;
   } | null;
 };
+export type AdminStats = {
+  todayVisitors: number;
+  activeNow: number;
+  totalStudents: number;
+  totalCourses: number;
+  publishedExams: number;
+  needsMarking: number;
+};
