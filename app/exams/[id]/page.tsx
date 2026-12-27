@@ -14,7 +14,7 @@ import {
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { examCourseLabel, formatDateTime } from "@/lib/format";
 import type { Exam, ExamQuestion } from "@/lib/types";
 
 type StartResponse = {
@@ -370,7 +370,7 @@ export default function TakeExamPage() {
         <div className="card animate-fade-up mt-4 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-ink">{exam.title}</h1>
-            <p className="mt-1 text-muted">{exam.course?.title}</p>
+            <p className="mt-1 text-muted">{examCourseLabel(exam)}</p>
           </div>
 
           <dl className="grid grid-cols-2 gap-4 rounded-xl bg-brand-50 p-4 text-sm">

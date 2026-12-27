@@ -7,7 +7,7 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import QuestionForm from "@/components/admin/QuestionForm";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { examCourseLabel, formatDateTime } from "@/lib/format";
 import type { Exam, Question } from "@/lib/types";
 
 const TYPE_LABEL = {
@@ -116,7 +116,7 @@ export default function AdminExamDetailPage() {
               </span>
             </div>
             <p className="mt-1 text-muted">
-              {exam.course?.title} · {formatDateTime(exam.startAt)} → {formatDateTime(exam.endAt)}
+              {examCourseLabel(exam)} · {formatDateTime(exam.startAt)} → {formatDateTime(exam.endAt)}
             </p>
           </div>
 

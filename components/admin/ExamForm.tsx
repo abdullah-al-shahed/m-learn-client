@@ -7,6 +7,8 @@ import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import type { Course, Exam } from "@/lib/types";
 
+const CUSTOM = "__custom__";
+
 export default function ExamForm({
   courses,
   onCreated,
@@ -16,6 +18,7 @@ export default function ExamForm({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [courseChoice, setCourseChoice] = useState(""); // "", a course id, or CUSTOM
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,17 +34,22 @@ export default function ExamForm({
       return;
     }
 
+    const isCustom = courseChoice === CUSTOM;
+    const customName = String(form.get("courseName") ?? "").trim();
+    if (isCustom && !customName) {
+      setError("Type a name for this exam");
+      return;
+    }
+
     setError("");
     setSubmitting(true);
-
-    const courseId = String(form.get("course"));
 
     try {
       const data = await api<{ exam: Exam }>("/api/exams", {
         method: "POST",
         body: {
           title: String(form.get("title") ?? "").trim(),
-          course: courseId,
+          ...(isCustom ? { courseName: customName } : { course: courseChoice }),
           startAt: start.toISOString(),
           endAt: end.toISOString(),
           durationMin: Number(form.get("durationMin")),
@@ -50,26 +58,19 @@ export default function ExamForm({
         },
       });
 
-      const course = courses.find((c) => c._id === courseId);
+      const course = courses.find((c) => c._id === courseChoice);
       toast.success("Exam created. Now add questions.");
       formElement.reset();
+      setCourseChoice("");
       onCreated({
         ...data.exam,
-        course: { _id: courseId, title: course?.title ?? "" },
+        course: course ? { _id: course._id, title: course.title } : null,
       });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong");
     } finally {
       setSubmitting(false);
     }
-  }
-
-  if (courses.length === 0) {
-    return (
-      <div className="card text-center text-muted">
-        Create a course first. Every exam belongs to a course.
-      </div>
-    );
   }
 
   return (
@@ -82,17 +83,17 @@ export default function ExamForm({
           name="title"
           required
           maxLength={150}
-          placeholder="e.g. Math Monthly Test"
+          placeholder="e.g. Monthly Test"
           className="input"
         />
       </Field>
 
-      <Field label="Course" htmlFor="course">
+      <Field label="Exam for" htmlFor="course">
         <select
           id="course"
-          name="course"
+          value={courseChoice}
+          onChange={(e) => setCourseChoice(e.target.value)}
           required
-          defaultValue=""
           className="input"
         >
           <option value="" disabled>
@@ -103,8 +104,26 @@ export default function ExamForm({
               {course.title}
             </option>
           ))}
+          <option value={CUSTOM}>Other (type my own name)</option>
         </select>
       </Field>
+
+      {courseChoice === CUSTOM && (
+        <Field
+          label="Name"
+          htmlFor="courseName"
+          hint="Shown under the exam title, e.g. Class 10 Model Test"
+        >
+          <input
+            id="courseName"
+            name="courseName"
+            required
+            maxLength={100}
+            placeholder="e.g. Class 10 Model Test"
+            className="input"
+          />
+        </Field>
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Opens at" htmlFor="startAt">

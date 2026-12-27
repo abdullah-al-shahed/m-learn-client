@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { examCourseLabel, formatDateTime } from "@/lib/format";
 import type { Exam } from "@/lib/types";
 
 type Status = "live" | "upcoming" | "closed";
@@ -134,7 +134,7 @@ export default function ExamsPage() {
                     <div className="min-w-0">
                       <h2 className="font-semibold text-ink">{exam.title}</h2>
                       <p className="mt-0.5 truncate text-sm text-muted">
-                        {exam.course?.title}
+                        {examCourseLabel(exam)}
                       </p>
                     </div>
                     <span

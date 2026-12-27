@@ -38,7 +38,8 @@ export type Lesson = {
 export type Exam = {
   _id: string;
   title: string;
-  course: { _id: string; title: string };
+  course: { _id: string; title: string } | null;
+  courseName?: string;
   startAt: string;
   endAt: string;
   durationMin: number;

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import ExamForm from "@/components/admin/ExamForm";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { examCourseLabel, formatDateTime } from "@/lib/format";
 import type { Course, Exam } from "@/lib/types";
 import Link from "next/link";
 
@@ -152,7 +152,7 @@ export default function AdminExamsPage() {
                       {exam.title}
                     </h3>
                     <p className="mt-0.5 truncate text-sm text-muted">
-                      {exam.course?.title}
+                      {examCourseLabel(exam)}
                     </p>
                   </div>
                   <span
