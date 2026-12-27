@@ -88,8 +88,10 @@ export default function TakeExamPage() {
 
   // Must be signed in
   useEffect(() => {
-    if (!authLoading && !user) router.replace("/sign-in");
-  }, [authLoading, user, router]);
+    if (!authLoading && !user) {
+      router.replace(`/sign-in?next=${encodeURIComponent(`/exams/${id}`)}`);
+    }
+  }, [authLoading, user, router, id]);
 
   // Load exam info for the intro screen
   useEffect(() => {

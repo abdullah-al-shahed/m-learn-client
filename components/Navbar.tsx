@@ -1,12 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { GraduationCap } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { homeFor } from "@/lib/routes";
 
+const LINKS = [
+  { href: "/courses", label: "Courses" },
+  { href: "/exams", label: "Exams" },
+];
+
 export default function Navbar() {
   const { user, loading } = useAuth();
+  const pathname = usePathname();
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/80 backdrop-blur">
@@ -20,13 +29,21 @@ export default function Navbar() {
           <span className="sm:hidden">Mamun&apos;s Academy</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
-          <a href="#courses" className="transition hover:text-brand-900">
-            Courses
-          </a>
-          <a href="#why" className="transition hover:text-brand-900">
+        <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
+          {LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`transition hover:text-brand-900 ${
+                isActive(link.href) ? "text-brand-900" : "text-muted"
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
+          <Link href="/#why" className="text-muted transition hover:text-brand-900">
             Why us
-          </a>
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -48,6 +65,23 @@ export default function Navbar() {
           )}
         </div>
       </div>
+
+      {/* Phone: quick links under the header */}
+      <nav className="flex border-t border-line md:hidden">
+        {LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className={`flex-1 py-2.5 text-center text-sm font-medium transition ${
+              isActive(link.href)
+                ? "border-b-2 border-brand-600 text-brand-900"
+                : "text-muted"
+            }`}
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

@@ -20,7 +20,10 @@ function getStatus(exam: Exam, now: number): Status {
 
 // "2d 3h", "3h 20m", "12m"
 function timeUntil(target: string, now: number): string {
-  const minutes = Math.max(1, Math.ceil((new Date(target).getTime() - now) / 60000));
+  const minutes = Math.max(
+    1,
+    Math.ceil((new Date(target).getTime() - now) / 60000),
+  );
   const d = Math.floor(minutes / 1440);
   const h = Math.floor((minutes % 1440) / 60);
   const m = minutes % 60;
@@ -59,7 +62,9 @@ export default function ExamsPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : "Could not load exams");
+          setError(
+            err instanceof ApiError ? err.message : "Could not load exams",
+          );
         }
       });
 
@@ -98,7 +103,9 @@ export default function ExamsPage() {
         <div className="mt-8 space-y-4">
           {error ? (
             <div className="card text-center">
-              <p className="font-medium text-ink">We couldn&apos;t load the exams</p>
+              <p className="font-medium text-ink">
+                We couldn&apos;t load the exams
+              </p>
               <p className="mt-1 text-sm text-muted">{error}</p>
               <button onClick={retry} className="btn btn-primary mt-4">
                 Try again
@@ -143,36 +150,51 @@ export default function ExamsPage() {
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
                     <div>
                       <dt className="text-muted">Opens</dt>
-                      <dd className="font-medium text-ink">{formatDateTime(exam.startAt)}</dd>
+                      <dd className="font-medium text-ink">
+                        {formatDateTime(exam.startAt)}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted">Closes</dt>
-                      <dd className="font-medium text-ink">{formatDateTime(exam.endAt)}</dd>
+                      <dd className="font-medium text-ink">
+                        {formatDateTime(exam.endAt)}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted">Duration</dt>
-                      <dd className="font-medium text-ink">{exam.durationMin} min</dd>
+                      <dd className="font-medium text-ink">
+                        {exam.durationMin} min
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted">Total marks</dt>
-                      <dd className="font-medium text-ink">{exam.totalMarks}</dd>
+                      <dd className="font-medium text-ink">
+                        {exam.totalMarks}
+                      </dd>
                     </div>
                   </dl>
 
                   {status === "live" &&
                     (user ? (
-                      <Link href={`/exams/${exam._id}`} className="btn btn-primary w-full sm:w-auto">
+                      <Link
+                        href={`/exams/${exam._id}`}
+                        className="btn btn-primary w-full sm:w-auto"
+                      >
                         <Play size={18} /> Start exam
                       </Link>
                     ) : (
-                      <Link href="/sign-in" className="btn btn-accent w-full sm:w-auto">
+                      <Link
+                        href={`/sign-in?next=${encodeURIComponent(`/exams/${exam._id}`)}`}
+                        className="btn btn-accent w-full sm:w-auto"
+                      >
                         Sign in to start
                       </Link>
                     ))}
 
                   {status === "upcoming" && (
                     <p className="flex items-center gap-2 text-sm font-medium text-brand-800">
-                      <Clock size={16} /> Opens in {timeUntil(exam.startAt, now)}
+                      <Clock size={16} /> Opens in{" "}
+                      {timeUntil(exam.startAt, now)}
                     </p>
                   )}
 

@@ -9,13 +9,22 @@ import PasswordInput from "@/components/PasswordInput";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { ApiError } from "@/lib/api";
-import { homeFor } from "@/lib/routes";
+import { homeFor, safeNext } from "@/lib/routes";
+
+// Where to go after signing in (from ?next=/some/path), if anywhere
+function getNext(): string | null {
+  return safeNext(new URLSearchParams(window.location.search).get("next"));
+}
 
 export default function SignInPage() {
   const router = useRouter();
   const { user, loading, signIn } = useAuth();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+    if (!loading && user) router.replace(getNext() ?? homeFor(user.role));
+  }, [loading, user, router]);
 
   // Already signed in? Go straight to the dashboard
   useEffect(() => {
@@ -33,7 +42,7 @@ export default function SignInPage() {
 
     try {
       const signedIn = await signIn(identifier, password);
-      router.replace(homeFor(signedIn.role));
+      router.replace(getNext() ?? homeFor(signedIn.role));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong");
       setSubmitting(false);
