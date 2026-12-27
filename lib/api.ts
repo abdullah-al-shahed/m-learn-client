@@ -1,13 +1,15 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "mla_token";
 
-// An error that carries the HTTP status (401, 404, ...)
+// An error that carries the HTTP status (401, 404, ...) and optional server code
 export class ApiError extends Error {
   status: number;
+  code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -49,10 +51,8 @@ export async function api<T>(
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  if (auth) {
-    const token = tokenStore.get();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
+  const token = auth ? tokenStore.get() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   let res: Response;
   try {
@@ -71,7 +71,25 @@ export async function api<T>(
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new ApiError(data.message || "Something went wrong", res.status);
+    const code = typeof data.code === "string" ? data.code : undefined;
+    const error = new ApiError(
+      data.message || "Something went wrong",
+      res.status,
+      code
+    );
+
+    // A blocked account loses its token and is sent to the blocked page.
+    // Sign-in is called with auth: false, so the form can show the message itself.
+    if (code === "ACCOUNT_BLOCKED" && token) {
+      tokenStore.clear();
+      if (typeof window !== "undefined") {
+        // Full navigation is intentional here: it clears in-memory auth state too
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/blocked");
+      }
+    }
+
+    throw error;
   }
 
   return data as T;

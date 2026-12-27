@@ -16,3 +16,31 @@ export function formatDateTime(value: string): string {
 export function examCourseLabel(exam: Exam): string {
   return exam.course?.title || exam.courseName || "";
 }
+
+// Clock access lives outside components/hooks for the React Compiler
+function nowMs(): number {
+  return Date.now();
+}
+
+// Friendly "last active" label, always relative to Bangladesh time for older dates
+export function timeAgo(iso: string | null): string {
+  if (!iso) return "Never";
+
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return "Never";
+
+  const diffMin = Math.floor((nowMs() - then) / 60000);
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin} min ago`;
+
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  if (diffHours < 48) return "Yesterday";
+
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Dhaka",
+  });
+}

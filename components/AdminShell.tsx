@@ -9,6 +9,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import Spinner from "@/components/Spinner";
@@ -17,6 +18,7 @@ const items = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/courses", label: "Courses", icon: BookOpen },
   { href: "/admin/exams", label: "Exams", icon: ClipboardList },
+  { href: "/admin/students", label: "Students", icon: Users },
 ];
 
 export default function AdminShell({
@@ -110,7 +112,7 @@ export default function AdminShell({
       </div>
 
       {/* Bottom tab bar: phones */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-white/90 backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white/90 backdrop-blur lg:hidden">
         {items.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}

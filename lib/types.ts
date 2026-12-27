@@ -141,3 +141,24 @@ export type AdminCourse = Course & {
   status?: "active" | "closed" 
 };
 
+export type StudentRow = {
+  _id: string;
+  studentId: string | null;
+  name: string;
+  phone: string;
+  guardianPhone: string | null;
+  email: string | null;
+  isBlocked: boolean;
+  blockedReason: string | null;
+  blockedAt: string | null;
+  lastActiveAt: string | null;
+  isOnline: boolean;
+  createdAt: string;
+};
+
+export type StudentsResponse = {
+  students: StudentRow[];
+  page: number;
+  pages: number;
+  total: number;
+};
