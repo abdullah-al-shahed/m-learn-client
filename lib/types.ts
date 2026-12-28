@@ -162,3 +162,59 @@ export type StudentsResponse = {
   pages: number;
   total: number;
 };
+
+export type Review = {
+  _id: string;
+  name: string;
+  role: string;
+  text: string;
+  rating: number;
+  type: "guardian" | "student";
+  isVisible: boolean;
+  order: number;
+  createdAt: string;
+};
+
+export type Faq = {
+  _id: string;
+  question: string;
+  answer: string;
+  isVisible: boolean;
+  order: number;
+  createdAt: string;
+};
+
+export type Notice = {
+  _id: string;
+  title: string;
+  body: string;
+  isImportant: boolean;
+  isVisible: boolean;
+  createdAt: string;
+};
+
+export type SiteSettings = {
+  siteName: string;
+  tagline: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  stats: { value: string; label: string }[];
+  teacher: {
+    name: string;
+    title: string;
+    bio: string;
+    photoUrl: string;
+  };
+  contact: {
+    phone: string;
+    whatsapp: string;
+    email: string;
+    address: string;
+    hours: string;
+  };
+  social: {
+    facebook: string;
+    youtube: string;
+  };
+};

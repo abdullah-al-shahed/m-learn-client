@@ -2,24 +2,33 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   ClipboardList,
+  Ellipsis,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   LogOut,
   Users,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import Spinner from "@/components/Spinner";
 
-const items = [
+const primaryItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/courses", label: "Courses", icon: BookOpen },
   { href: "/admin/exams", label: "Exams", icon: ClipboardList },
   { href: "/admin/students", label: "Students", icon: Users },
 ];
+
+const moreItems = [
+  { href: "/admin/content", label: "Content", icon: FileText },
+];
+
+const allItems = [...primaryItems, ...moreItems];
 
 export default function AdminShell({
   children,
@@ -29,6 +38,7 @@ export default function AdminShell({
   const router = useRouter();
   const pathname = usePathname();
   const { user, loading, signOut } = useAuth();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Only signed-in admins may stay here
   useEffect(() => {
@@ -36,6 +46,15 @@ export default function AdminShell({
     if (!user) router.replace("/sign-in");
     else if (user.role !== "admin") router.replace("/dashboard");
   }, [loading, user, router]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMoreOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [moreOpen]);
 
   if (loading || !user || user.role !== "admin") {
     return (
@@ -47,6 +66,7 @@ export default function AdminShell({
 
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  const moreActive = moreItems.some((item) => isActive(item.href));
 
   function handleSignOut() {
     signOut();
@@ -66,7 +86,7 @@ export default function AdminShell({
         </Link>
 
         <nav className="mt-8 flex flex-1 flex-col gap-1">
-          {items.map(({ href, label, icon: Icon }) => (
+          {allItems.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
@@ -111,9 +131,54 @@ export default function AdminShell({
         </main>
       </div>
 
+      {/* Mobile "More" sheet */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="More admin pages"
+            className="animate-fade-up absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-white p-5 pb-8 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-sm font-semibold text-ink">More</p>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close menu"
+                className="rounded-lg p-1 text-muted transition hover:bg-brand-50"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="space-y-1">
+              {moreItems.map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMoreOpen(false)}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                    isActive(href)
+                      ? "bg-brand-900 text-white"
+                      : "text-muted hover:bg-brand-50 hover:text-brand-900"
+                  }`}
+                >
+                  <Icon size={20} />
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Bottom tab bar: phones */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white/90 backdrop-blur lg:hidden">
-        {items.map(({ href, label, icon: Icon }) => (
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/90 backdrop-blur lg:hidden">
+        {primaryItems.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
@@ -125,6 +190,18 @@ export default function AdminShell({
             {label}
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen((value) => !value)}
+          aria-label="More admin pages"
+          aria-expanded={moreOpen}
+          className={`flex flex-col items-center gap-1 py-2.5 text-xs font-medium transition ${
+            moreActive || moreOpen ? "text-brand-900" : "text-muted"
+          }`}
+        >
+          <Ellipsis size={22} />
+          More
+        </button>
       </nav>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Users, X } from "lucide-react";
 import { toast } from "sonner";
+import Modal from "@/components/Modal";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime, timeAgo } from "@/lib/format";
@@ -51,98 +52,65 @@ function ActionModal({
 }) {
   const [reason, setReason] = useState("");
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
-      onClick={onClose}
+    <Modal
+      title={blocked ? "Block student" : "Unblock student"}
+      onClose={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="student-action-title"
-        className="card animate-fade-up w-full max-w-md space-y-4"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <h2
-            id="student-action-title"
-            className="text-lg font-semibold text-ink"
-          >
-            {blocked ? "Block student" : "Unblock student"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-            className="rounded-lg p-1 text-muted transition hover:bg-brand-50"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <p className="text-sm leading-relaxed text-muted">
-          {blocked ? (
-            <>
-              Block <strong className="text-ink">{student.name}</strong>? They
-              will lose access to classes and exams until you unblock them.
-            </>
-          ) : (
-            <>
-              Unblock <strong className="text-ink">{student.name}</strong>? They
-              will be able to sign in and use the academy again.
-            </>
-          )}
-        </p>
-
-        {blocked && (
-          <div>
-            <label
-              htmlFor="block-reason"
-              className="mb-1.5 block text-sm font-medium text-ink"
-            >
-              Reason <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <textarea
-              id="block-reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              maxLength={200}
-              rows={3}
-              placeholder="e.g. Fee pending"
-              className="input min-h-24 resize-y"
-            />
-          </div>
+      <p className="text-sm leading-relaxed text-muted">
+        {blocked ? (
+          <>
+            Block <strong className="text-ink">{student.name}</strong>? They
+            will lose access to classes and exams until you unblock them.
+          </>
+        ) : (
+          <>
+            Unblock <strong className="text-ink">{student.name}</strong>? They
+            will be able to sign in and use the academy again.
+          </>
         )}
+      </p>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="btn btn-outline"
+      {blocked && (
+        <div>
+          <label
+            htmlFor="block-reason"
+            className="mb-1.5 block text-sm font-medium text-ink"
           >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(reason.trim())}
-            disabled={busy}
-            className={`btn ${blocked ? "btn-primary" : "btn-accent"}`}
-          >
-            {busy && <Spinner />}
-            {blocked ? "Confirm" : "Unblock"}
-          </button>
+            Reason <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <textarea
+            id="block-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            maxLength={200}
+            rows={3}
+            placeholder="e.g. Fee pending"
+            className="input min-h-24 resize-y"
+          />
         </div>
+      )}
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          className="btn btn-outline"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => onConfirm(reason.trim())}
+          disabled={busy}
+          className={`btn ${blocked ? "btn-primary" : "btn-accent"}`}
+        >
+          {busy && <Spinner />}
+          {blocked ? "Confirm" : "Unblock"}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 
