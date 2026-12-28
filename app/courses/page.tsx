@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { api, ApiError } from "@/lib/api";
 import type { Course } from "@/lib/types";
+import { text } from "@/lib/text";
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[] | null>(null);
@@ -45,12 +46,12 @@ export default function CoursesPage() {
   }, [courses]);
 
   const visible = useMemo(() => {
-    const text = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     return (courses ?? []).filter((c) => {
       if (subject !== "All" && c.subject !== subject) return false;
-      if (!text) return true;
+      if (!q) return true;
       return [c.title, c.subject, c.description ?? ""].some((field) =>
-        field.toLowerCase().includes(text)
+        field.toLowerCase().includes(q)
       );
     });
   }, [courses, query, subject]);
@@ -64,8 +65,8 @@ export default function CoursesPage() {
     <>
       <Navbar />
       <main className="mx-auto min-h-[70vh] max-w-6xl px-5 py-10">
-        <h1 className="text-3xl font-bold text-ink">Courses</h1>
-        <p className="mt-2 text-muted">Pick a course and start learning with video lessons.</p>
+        <h1 className="text-3xl font-bold text-ink">{text.coursesPage.title}</h1>
+        <p className="mt-2 text-muted">{text.coursesPage.subtitle}</p>
 
         {/* Search */}
         <div className="relative mt-6 max-w-md">
@@ -77,8 +78,8 @@ export default function CoursesPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search courses"
-            aria-label="Search courses"
+            placeholder={text.coursesPage.searchPlaceholder}
+            aria-label={text.coursesPage.searchPlaceholder}
             className="input !pl-11"
           />
         </div>
@@ -96,7 +97,7 @@ export default function CoursesPage() {
                     : "bg-white text-muted ring-1 ring-line hover:text-ink"
                 }`}
               >
-                {name}
+                {name === "All" ? text.coursesPage.all : name}
               </button>
             ))}
           </div>
@@ -105,10 +106,10 @@ export default function CoursesPage() {
         <div className="mt-8">
           {error ? (
             <div className="card mx-auto max-w-md text-center">
-              <p className="font-medium text-ink">We couldn&apos;t load the courses</p>
+              <p className="font-medium text-ink">{text.common.loadError}</p>
               <p className="mt-1 text-sm text-muted">{error}</p>
               <button onClick={retry} className="btn btn-primary mt-4">
-                Try again
+                {text.common.tryAgain}
               </button>
             </div>
           ) : courses === null ? (
@@ -119,19 +120,19 @@ export default function CoursesPage() {
             </div>
           ) : courses.length === 0 ? (
             <div className="card mx-auto max-w-md text-center text-muted">
-              No courses yet. New courses are coming soon.
+              {text.coursesPage.noCourses}
             </div>
           ) : visible.length === 0 ? (
             <div className="card mx-auto max-w-md text-center">
-              <p className="font-medium text-ink">No course matches your search</p>
+              <p className="font-medium text-ink">{text.coursesPage.noMatch}</p>
               <button onClick={clearFilters} className="btn btn-outline mt-4">
-                Clear filters
+                {text.coursesPage.clearFilters}
               </button>
             </div>
           ) : (
             <>
               <p className="mb-4 text-sm text-muted">
-                {visible.length} {visible.length === 1 ? "course" : "courses"}
+                {text.coursesPage.count(visible.length)}
               </p>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {visible.map((course) => (

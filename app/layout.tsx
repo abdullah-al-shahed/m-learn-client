@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Hind_Siliguri, Poppins } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
 import { Toaster } from "sonner";
 import VisitTracker from "@/components/VisitTracker";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-hind-siliguri",
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -36,7 +37,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${poppins.variable}`}>
+    <html lang="bn" className={`${hindSiliguri.variable} ${poppins.variable}`}>
       <body className="min-h-screen">
         <VisitTracker />
         <AuthProvider>{children}</AuthProvider>

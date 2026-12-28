@@ -26,5 +26,5 @@ The API server is a separate project (plain JS Express).
 - Every page that loads data must have: a skeleton while loading (`animate-pulse`), an error card with a "Try again" button (the `retryKey` state pattern used in existing pages), and an empty state.
 - Admin pages live in `app/admin/` and use the shared layout. Student pages redirect to `/sign-in?next=<path>` when not signed in.
 - Dates are shown in Bangladesh time with helpers from `lib/format.ts`.
-- Text is English for now. Do not invent a translation system unless the task asks for it.
+- Admin pages are English. Public and student-facing pages use Bengali text kept in `lib/text.ts` (import `text`). Never hard-code Bengali strings in components. If a string is missing, add it to the right group in `lib/text.ts` in Bengali. Bengali is rendered with the Hind Siliguri font.
 - Keep changes small and focused. Do not edit unrelated files. Do not run `git commit`; the human commits.

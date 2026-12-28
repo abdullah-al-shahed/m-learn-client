@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import type { Course } from "@/lib/types";
+import { text } from "@/lib/text";
 
 export default function CourseCard({ course }: { course: Course }) {
   const price =
-    course.fee > 0 ? `৳${course.fee.toLocaleString("en-US")}` : "Free";
+    course.fee > 0
+      ? `৳${course.fee.toLocaleString("en-US")}`
+      : text.courseCard.free;
 
   return (
     <Link
@@ -26,13 +29,13 @@ export default function CourseCard({ course }: { course: Course }) {
         </p>
         <h3 className="mt-1 text-lg font-semibold text-ink">{course.title}</h3>
         <p className="mt-2 line-clamp-2 text-sm text-muted">
-          {course.description || "Join this course and start learning today."}
+          {course.description || text.courseCard.fallbackDescription}
         </p>
 
         <div className="mt-auto flex items-center justify-between pt-4">
           <span className="text-lg font-bold text-brand-900">{price}</span>
           <span className="text-sm font-semibold text-brand-600 transition group-hover:translate-x-1">
-            View details →
+            {text.courseCard.details}
           </span>
         </div>
       </div>

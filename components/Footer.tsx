@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { Clock, GraduationCap, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
-import { SITE } from "@/lib/site";
+import type { SiteSettings } from "@/lib/types";
+import { useSiteSettings } from "@/lib/useSiteSettings";
+import { text } from "@/lib/text";
 
 function FacebookIcon() {
   return (
@@ -18,59 +22,85 @@ function YoutubeIcon() {
   );
 }
 
-const QUICK_LINKS = [
-  { href: "/courses", label: "Courses" },
-  { href: "/exams", label: "Exams" },
-  { href: "/sign-in", label: "Sign in" },
-  { href: "/sign-up", label: "Create an account" },
+const quickLinks = [
+  { href: "/courses", label: text.nav.courses },
+  { href: "/exams", label: text.nav.exams },
+  { href: "/sign-in", label: text.nav.signIn },
+  { href: "/sign-up", label: text.footer.createAccount },
 ];
 
-export default function Footer() {
-  const hasContact = SITE.phone || SITE.whatsapp || SITE.email || SITE.address || SITE.hours;
+type FooterProps = {
+  settings?: SiteSettings;
+};
+
+function getCurrentYear(): number {
+  return new Date().getFullYear();
+}
+
+export default function Footer({ settings: settingsProp }: FooterProps) {
+  const settingsFromHook = useSiteSettings();
+  const settings = settingsProp ?? settingsFromHook;
+  const { contact, social, teacher } = settings;
+
+  const hasContact =
+    contact.phone || contact.whatsapp || contact.email || contact.address || contact.hours;
+
   const socials = [
-    SITE.facebook && { href: SITE.facebook, label: "Facebook", icon: <FacebookIcon /> },
-    SITE.youtube && { href: SITE.youtube, label: "YouTube", icon: <YoutubeIcon /> },
-    SITE.whatsapp && {
-      href: `https://wa.me/${SITE.whatsapp}`,
+    social.facebook && {
+      href: social.facebook,
+      label: "Facebook",
+      icon: <FacebookIcon />,
+    },
+    social.youtube && {
+      href: social.youtube,
+      label: "YouTube",
+      icon: <YoutubeIcon />,
+    },
+    contact.whatsapp && {
+      href: `https://wa.me/${contact.whatsapp}`,
       label: "WhatsApp",
       icon: <MessageCircle size={20} />,
     },
   ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode }[];
 
+  const contactTitle = teacher.name
+    ? `${text.footer.contactTitle} — ${teacher.name}`
+    : text.footer.contactTitle;
+
   return (
-    <footer className="bg-brand-900 text-brand-100">
+    <footer id="contact" className="scroll-mt-20 bg-brand-900 text-brand-100">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-3">
-        {/* Brand */}
         <div>
           <div className="flex items-center gap-2 text-lg font-semibold text-white">
-            <GraduationCap size={26} className="text-accent-400" />
-            {SITE.name}
+            <GraduationCap size={26} className="shrink-0 text-accent-400" />
+            <span>{settings.siteName}</span>
           </div>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed">{SITE.tagline}</p>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed">{settings.tagline}</p>
 
           {socials.length > 0 && (
             <div className="mt-5 flex gap-3">
-              {socials.map((social) => (
+              {socials.map((socialItem) => (
                 <a
-                  key={social.label}
-                  href={social.href}
+                  key={socialItem.label}
+                  href={socialItem.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={social.label}
+                  aria-label={socialItem.label}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-accent-400 hover:text-brand-900"
                 >
-                  {social.icon}
+                  {socialItem.icon}
                 </a>
               ))}
             </div>
           )}
         </div>
 
-        {/* Quick links */}
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-white">Quick links</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-white">
+            {text.footer.quickLinks}
+          </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {QUICK_LINKS.map((link) => (
+            {quickLinks.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="transition hover:text-accent-400">
                   {link.label}
@@ -80,64 +110,66 @@ export default function Footer() {
           </ul>
         </div>
 
-        {/* Contact */}
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-wide text-white">
-            Contact {SITE.teacher}
+            {contactTitle}
           </h3>
           {hasContact ? (
             <ul className="mt-4 space-y-3 text-sm">
-              {SITE.phone && (
+              {contact.phone && (
                 <li className="flex items-start gap-3">
                   <Phone size={18} className="mt-0.5 shrink-0 text-accent-400" />
-                  <a href={`tel:${SITE.phone}`} className="transition hover:text-white">
-                    {SITE.phone}
+                  <a href={`tel:${contact.phone}`} className="transition hover:text-white">
+                    {contact.phone}
                   </a>
                 </li>
               )}
-              {SITE.whatsapp && (
+              {contact.whatsapp && (
                 <li className="flex items-start gap-3">
                   <MessageCircle size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <a
-                    href={`https://wa.me/${SITE.whatsapp}`}
+                    href={`https://wa.me/${contact.whatsapp}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="transition hover:text-white"
                   >
-                    Message on WhatsApp
+                    {text.footer.whatsappMessage}
                   </a>
                 </li>
               )}
-              {SITE.email && (
+              {contact.email && (
                 <li className="flex items-start gap-3">
                   <Mail size={18} className="mt-0.5 shrink-0 text-accent-400" />
-                  <a href={`mailto:${SITE.email}`} className="break-all transition hover:text-white">
-                    {SITE.email}
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="break-all transition hover:text-white"
+                  >
+                    {contact.email}
                   </a>
                 </li>
               )}
-              {SITE.address && (
+              {contact.address && (
                 <li className="flex items-start gap-3">
                   <MapPin size={18} className="mt-0.5 shrink-0 text-accent-400" />
-                  <span>{SITE.address}</span>
+                  <span>{contact.address}</span>
                 </li>
               )}
-              {SITE.hours && (
+              {contact.hours && (
                 <li className="flex items-start gap-3">
                   <Clock size={18} className="mt-0.5 shrink-0 text-accent-400" />
-                  <span>{SITE.hours}</span>
+                  <span>{contact.hours}</span>
                 </li>
               )}
             </ul>
           ) : (
-            <p className="mt-4 text-sm">Contact details coming soon.</p>
+            <p className="mt-4 text-sm">{text.footer.contactSoon}</p>
           )}
         </div>
       </div>
 
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-5 py-5 text-center text-xs">
-          © {SITE.year} {SITE.name}. All rights reserved.
+          © {getCurrentYear()} {settings.siteName}. {text.footer.rights}
         </p>
       </div>
     </footer>

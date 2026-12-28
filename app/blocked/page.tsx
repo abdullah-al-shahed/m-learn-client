@@ -4,9 +4,13 @@ import Link from "next/link";
 import { ArrowLeft, Lock, MessageCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { SITE } from "@/lib/site";
+import { useSiteSettings } from "@/lib/useSiteSettings";
 
 export default function BlockedPage() {
+  const settings = useSiteSettings();
+  const teacherName = settings.teacher.name || "your teacher";
+  const whatsapp = settings.contact.whatsapp;
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
@@ -22,17 +26,17 @@ export default function BlockedPage() {
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
             You can&apos;t access your classes or exams right now. Please contact{" "}
-            {SITE.teacher} to find out why and to get your account restored.
+            {teacherName} to find out why and to get your account restored.
           </p>
 
-          {SITE.whatsapp && (
+          {whatsapp && (
             <a
-              href={`https://wa.me/${SITE.whatsapp}`}
+              href={`https://wa.me/${whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-outline mt-6 w-full sm:w-auto"
             >
-              <MessageCircle size={18} /> Message {SITE.teacher}
+              <MessageCircle size={18} /> Message {teacherName}
             </a>
           )}
 
