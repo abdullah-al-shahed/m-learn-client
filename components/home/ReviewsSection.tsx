@@ -1,8 +1,7 @@
-import type { Review } from "@/lib/types";
+import type { Review, SiteSettings } from "@/lib/types";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
 import ReviewCards from "@/components/home/ReviewCards";
-import { text } from "@/lib/text";
 
 type ReviewsSectionProps = {
   id: string;
@@ -38,26 +37,38 @@ export default function ReviewsSection({
   );
 }
 
-export function GuardianReviews({ reviews }: { reviews: Review[] }) {
+export function GuardianReviews({
+  reviews,
+  settings,
+}: {
+  reviews: Review[];
+  settings: SiteSettings;
+}) {
   const items = reviews.filter((review) => review.type === "guardian");
   return (
     <ReviewsSection
       id="guardians"
-      title={text.home.guardianTitle}
-      subtitle={text.home.guardianSubtitle}
+      title={settings.sections.guardianTitle}
+      subtitle={settings.sections.guardianSubtitle}
       reviews={items}
       background="white"
     />
   );
 }
 
-export function StudentStories({ reviews }: { reviews: Review[] }) {
+export function StudentStories({
+  reviews,
+  settings,
+}: {
+  reviews: Review[];
+  settings: SiteSettings;
+}) {
   const items = reviews.filter((review) => review.type === "student");
   return (
     <ReviewsSection
       id="stories"
-      title={text.home.storiesTitle}
-      subtitle={text.home.storiesSubtitle}
+      title={settings.sections.storiesTitle}
+      subtitle={settings.sections.storiesSubtitle}
       reviews={items}
       background="canvas"
     />

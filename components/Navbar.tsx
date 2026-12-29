@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { GraduationCap, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
+import SiteLogo from "@/components/SiteLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { homeFor } from "@/lib/routes";
 import { studentText, text } from "@/lib/text";
@@ -54,17 +55,24 @@ export default function Navbar() {
     return () => clearTimeout(timer);
   }, [pathname]);
 
-  const siteName = settings.siteName || "Mamun's Learning Academy";
+  const siteName = settings.siteName;
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Link
           href="/"
-          className="flex min-w-0 items-center gap-2 font-display text-lg font-semibold text-brand-900"
+          className="min-w-0 font-display text-lg font-semibold text-brand-900"
+          aria-label={siteName}
         >
-          <GraduationCap size={26} className="shrink-0 text-brand-600" />
-          <span className="truncate">{siteName}</span>
+          <SiteLogo
+            name={siteName}
+            logoUrl={settings.logoUrl}
+            iconClassName="shrink-0 text-brand-600"
+            imageClassName="h-9 w-auto"
+            textClassName="truncate"
+            priority
+          />
         </Link>
 
         <nav className="hidden items-center gap-5 text-sm font-medium md:flex">

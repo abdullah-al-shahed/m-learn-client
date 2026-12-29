@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { api, ApiError } from "@/lib/api";
 import type { Course } from "@/lib/types";
-import { text } from "@/lib/text";
+import { courseText, text } from "@/lib/text";
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[] | null>(null);
@@ -25,7 +25,9 @@ export default function CoursesPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : "Could not load courses");
+          setError(
+            err instanceof ApiError ? err.message : courseText.fallbackListLoadError,
+          );
         }
       });
 

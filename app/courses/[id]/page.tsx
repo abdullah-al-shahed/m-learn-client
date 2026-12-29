@@ -10,6 +10,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { formatFee } from "@/lib/format";
 import type { Course, Lesson } from "@/lib/types";
+import { commonText, courseText, studentText } from "@/lib/text";
 
 export default function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +34,9 @@ export default function CourseDetailPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : "Could not load course");
+          setError(
+            err instanceof ApiError ? err.message : courseText.fallbackLoadError,
+          );
         }
       });
 
@@ -60,10 +63,10 @@ export default function CourseDetailPage() {
               <p className="font-medium text-ink">{error}</p>
               <div className="mt-4 flex justify-center gap-3">
                 <button onClick={retry} className="btn btn-primary">
-                  Try again
+                  {commonText.tryAgain}
                 </button>
                 <Link href="/" className="btn btn-outline">
-                  Home
+                  {courseText.home}
                 </Link>
               </div>
             </div>
@@ -80,10 +83,10 @@ export default function CourseDetailPage() {
             <section className="bg-linear-to-br from-brand-900 via-brand-800 to-brand-600">
               <div className="mx-auto max-w-6xl animate-fade-up px-5 py-12 sm:py-16">
                 <Link
-                  href="/#courses"
-                  className="inline-flex items-center gap-1.5 text-sm text-blue-100 transition hover:text-white"
+                  href="/courses"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-blue-100 transition hover:text-white"
                 >
-                  <ArrowLeft size={16} /> All courses
+                  <ArrowLeft size={16} /> {studentText.back}
                 </Link>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur">
@@ -109,13 +112,13 @@ export default function CourseDetailPage() {
                     {formatFee(course.fee)}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    {lessons.length} video {lessons.length === 1 ? "lesson" : "lessons"}
+                    {courseText.lessonsCount(lessons.length)}
                   </p>
 
                   <div className="mt-5 space-y-3">
                     {course.status === "closed" ? (
                       <p className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm font-medium text-muted">
-                        Admission is closed
+                        {courseText.admissionClosed}
                       </p>
                     ) : authLoading ? (
                       <div className="h-11 animate-pulse rounded-xl bg-slate-200" />
@@ -124,20 +127,20 @@ export default function CourseDetailPage() {
                         href={`/courses/${course._id}/learn`}
                         className="btn btn-primary w-full"
                       >
-                        Start learning
+                        {courseText.startLearning}
                       </Link>
                     ) : (
                       <>
                         <Link href="/sign-up" className="btn btn-accent w-full">
-                          Create account to start
+                          {courseText.createAccountToStart}
                         </Link>
                         <p className="text-center text-sm text-muted">
-                          Already a student?{" "}
+                          {courseText.alreadyStudent}{" "}
                           <Link
                             href="/sign-in"
                             className="font-semibold text-brand-900 hover:underline"
                           >
-                            Sign in
+                            {commonText.signIn}
                           </Link>
                         </p>
                       </>
@@ -148,20 +151,22 @@ export default function CourseDetailPage() {
 
               <div className="space-y-10 lg:col-start-1 lg:row-start-1">
                 <div>
-                  <h2 className="text-xl font-bold text-ink">About this course</h2>
+                  <h2 className="text-xl font-bold text-ink">
+                    {courseText.aboutThisCourse}
+                  </h2>
                   <p className="mt-2 whitespace-pre-line text-muted">
-                    {course.description || "More details will be added soon."}
+                    {course.description || courseText.descriptionFallback}
                   </p>
                 </div>
 
                 <div>
                   <h2 className="text-xl font-bold text-ink">
-                    Lessons ({lessons.length})
+                    {courseText.lessonsHeading(lessons.length)}
                   </h2>
                   <div className="mt-3 space-y-2">
                     {lessons.length === 0 ? (
                       <div className="card text-center text-muted">
-                        Lessons will be added soon.
+                        {courseText.lessonsSoon}
                       </div>
                     ) : (
                       lessons.map((lesson) => (

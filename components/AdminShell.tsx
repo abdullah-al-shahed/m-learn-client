@@ -10,6 +10,7 @@ import {
   FileText,
   GraduationCap,
   LayoutDashboard,
+  Library,
   LogOut,
   Users,
   X,
@@ -26,6 +27,7 @@ const primaryItems = [
 
 const moreItems = [
   { href: "/admin/content", label: "Content", icon: FileText },
+  { href: "/admin/resources", label: "Resources", icon: Library },
 ];
 
 const allItems = [...primaryItems, ...moreItems];

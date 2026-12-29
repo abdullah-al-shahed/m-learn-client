@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { Bell, BookOpen, ClipboardCheck, Home, UserRound } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
-import { api } from "@/lib/api";
-import type { StudentSummary } from "@/lib/types";
-import { studentText } from "@/lib/text";
+import { isStudentAreaPath } from "@/lib/studentRoutes";
+import { useStudentSummary } from "@/lib/useStudentSummary";
+import { commonText, studentText } from "@/lib/text";
 
 const items = [
   { href: "/dashboard", label: studentText.nav.home, icon: Home, match: (p: string) => p === "/dashboard" },
@@ -17,48 +16,20 @@ const items = [
   { href: "/profile", label: studentText.nav.profile, icon: UserRound, match: (p: string) => p === "/profile" },
 ];
 
-function shouldShow(pathname: string): boolean {
-  if (pathname === "/dashboard") return true;
-  if (pathname === "/dashboard/results") return true;
-  if (pathname === "/courses") return true;
-  if (pathname.startsWith("/courses/") && pathname.endsWith("/learn")) return false;
-  if (/^\/courses\/[^/]+$/.test(pathname)) return true;
-  if (pathname === "/exams") return true;
-  if (pathname.startsWith("/exams/")) return false; // exam taking/detail
-  if (/^\/results\/[^/]+$/.test(pathname)) return true;
-  if (pathname === "/notices") return true;
-  if (pathname === "/profile") return true;
-  if (pathname === "/guide") return true;
-  return false;
-}
+
 
 export default function StudentBottomNav() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
-  const [newNotices, setNewNotices] = useState(0);
-
-  const visible = !loading && !!user && user.role === "student" && shouldShow(pathname);
-
-  useEffect(() => {
-    if (!visible) return;
-    let cancelled = false;
-    api<StudentSummary>("/api/student/summary")
-      .then((data) => {
-        if (!cancelled) setNewNotices(data.newNotices || 0);
-      })
-      .catch(() => {
-        // badge is non-critical
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [visible, pathname]);
+  const visible = !loading && !!user && user.role === "student" && isStudentAreaPath(pathname);
+  const summary = useStudentSummary(visible);
+  const newNotices = summary?.newNotices ?? 0;
 
   if (!visible) return null;
 
   return (
     <nav
-      aria-label="Student navigation"
+      aria-label={commonText.studentNavigation}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >

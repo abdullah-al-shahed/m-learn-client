@@ -10,6 +10,7 @@ import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { ApiError } from "@/lib/api";
 import { homeFor } from "@/lib/routes";
+import { authText, commonText } from "@/lib/text";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -39,53 +40,53 @@ export default function SignUpPage() {
       });
       router.replace(homeFor(created.role));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      setError(err instanceof ApiError ? err.message : commonText.somethingWentWrong);
       setSubmitting(false);
     }
   }
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Join the academy in less than a minute."
+      title={authText.signUpTitle}
+      subtitle={authText.signUpSubtitle}
       footer={
         <>
-          Already have an account?{" "}
+          {authText.alreadyHaveAccount}{" "}
           <Link
             href="/sign-in"
             className="font-semibold text-brand-900 hover:underline"
           >
-            Sign in
+            {commonText.signIn}
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        <Field label="Full name" htmlFor="name">
+        <Field label={authText.fullNameLabel} htmlFor="name">
           <input
             id="name"
             name="name"
             type="text"
             required
             autoComplete="name"
-            placeholder="Your name"
+            placeholder={authText.fullNamePlaceholder}
             className="input"
           />
         </Field>
 
-        <Field label="Email" htmlFor="email">
+        <Field label={commonText.email} htmlFor="email">
           <input
             id="email"
             name="email"
             type="email"
             required
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={authText.emailPlaceholder}
             className="input"
           />
         </Field>
 
-        <Field label="Phone" htmlFor="phone">
+        <Field label={authText.phoneLabel} htmlFor="phone">
           <input
             id="phone"
             name="phone"
@@ -93,36 +94,36 @@ export default function SignUpPage() {
             required
             autoComplete="tel"
             pattern="01[3-9][0-9]{8}"
-            title="11-digit mobile number, like 01712345678"
-            placeholder="01XXXXXXXXX"
+            title={authText.phoneTitle}
+            placeholder={authText.phonePlaceholder}
             className="input"
           />
         </Field>
 
         <Field
-          label="Guardian's phone"
+          label={authText.guardianPhoneLabel}
           htmlFor="guardianPhone"
-          hint="Optional"
+          hint={authText.optionalHint}
         >
           <input
             id="guardianPhone"
             name="guardianPhone"
             type="tel"
             pattern="01[3-9][0-9]{8}"
-            title="11-digit mobile number, like 01712345678"
-            placeholder="01XXXXXXXXX"
+            title={authText.phoneTitle}
+            placeholder={authText.phonePlaceholder}
             className="input"
           />
         </Field>
 
-        <Field label="Password" htmlFor="password" hint="At least 6 characters">
+        <Field label={commonText.password} htmlFor="password" hint={authText.passwordHint}>
           <PasswordInput
             id="password"
             name="password"
             required
             minLength={6}
             autoComplete="new-password"
-            placeholder="Choose a password"
+            placeholder={authText.choosePasswordPlaceholder}
           />
         </Field>
 
@@ -142,10 +143,10 @@ export default function SignUpPage() {
         >
           {submitting ? (
             <>
-              <Spinner /> Creating account...
+              <Spinner /> {authText.creatingAccount}
             </>
           ) : (
-            "Create account"
+            authText.createAccountButton
           )}
         </button>
       </form>

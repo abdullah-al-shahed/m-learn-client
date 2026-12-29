@@ -11,7 +11,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ResultSummary } from "@/lib/types";
-import { studentText } from "@/lib/text";
+import { resultText, studentText } from "@/lib/text";
 
 function ResultCard({ result }: { result: ResultSummary }) {
   const showPassBadge =
@@ -37,7 +37,9 @@ function ResultCard({ result }: { result: ResultSummary }) {
         ) : (
           <p className="text-lg font-bold text-brand-800">
             {result.score}
-            <span className="text-sm font-medium text-muted"> / {result.totalMarks}</span>
+            <span className="text-sm font-medium text-muted">
+              {resultText.scoreSuffix(result.totalMarks)}
+            </span>
           </p>
         )}
         {showPassBadge && !result.needsReview && (
@@ -46,7 +48,7 @@ function ResultCard({ result }: { result: ResultSummary }) {
               result.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
             }`}
           >
-            {result.passed ? "Pass" : "Fail"}
+            {result.passed ? resultText.pass : resultText.fail}
           </span>
         )}
       </div>

@@ -1,9 +1,10 @@
 import { Star } from "lucide-react";
 import type { Review } from "@/lib/types";
+import { commonText } from "@/lib/text";
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <div className="flex items-center gap-1" aria-label={`${rating} out of 5`}>
+    <div className="flex items-center gap-1" aria-label={commonText.reviewRatingAria(rating)}>
       {Array.from({ length: 5 }, (_, i) => {
         const filled = i < rating;
         return (

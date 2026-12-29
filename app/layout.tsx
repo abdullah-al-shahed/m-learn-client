@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Poppins } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
-import MobilePagePadding from "@/components/MobilePagePadding";
 import StudentBottomNav from "@/components/StudentBottomNav";
+import StudentShell from "@/components/StudentShell";
 import { Toaster } from "sonner";
 import VisitTracker from "@/components/VisitTracker";
+import { fetchHomeContent } from "@/lib/content";
+import { DEFAULT_SETTINGS, TEXT_DEFAULTS } from "@/lib/siteDefaults";
 
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
@@ -21,13 +23,28 @@ const poppins = Poppins({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Mamun's Learning Academy",
-    template: "%s | Mamun's Learning Academy",
-  },
-  description: "Video classes, online exams and results in one place.",
-};
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  let siteName = TEXT_DEFAULTS.siteName;
+  let description = TEXT_DEFAULTS.tagline;
+
+  try {
+    const { settings } = await fetchHomeContent();
+    siteName = settings.siteName || DEFAULT_SETTINGS.siteName;
+    description = settings.tagline;
+  } catch {
+    // Use built-in defaults if settings cannot be fetched.
+  }
+
+  return {
+    title: {
+      default: siteName,
+      template: `%s | ${siteName}`,
+    },
+    description,
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#1e3a8a",
@@ -43,7 +60,7 @@ export default function RootLayout({
       <body className="min-h-screen">
         <VisitTracker />
         <AuthProvider>
-          <MobilePagePadding>{children}</MobilePagePadding>
+          <StudentShell>{children}</StudentShell>
           <StudentBottomNav />
         </AuthProvider>
         <Toaster richColors position="top-center" />

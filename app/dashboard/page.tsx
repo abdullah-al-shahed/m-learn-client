@@ -144,13 +144,13 @@ export default function DashboardPage() {
       iconColor: "text-brand-700",
     },
     {
-      href: "#",
+      href: "/resources",
       title: studentText.tiles.resources.title,
       hint: studentText.tiles.resources.hint,
       icon: FileText,
-      tint: "bg-slate-50",
-      iconColor: "text-slate-500",
-      disabled: true,
+      tint: "bg-sky-50",
+      iconColor: "text-sky-700",
+      badge: summary && summary.resources > 0 ? String(summary.resources) : null,
     },
     {
       href: "#",

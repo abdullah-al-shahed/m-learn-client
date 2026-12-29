@@ -1,5 +1,8 @@
 // Public and student-facing text (Bengali). Components import `text` from here.
 export const text = {
+  site: {
+    tagline: "ভিডিও ক্লাস আর অনলাইন পরীক্ষা, ফোন বা কম্পিউটার থেকে।",
+  },
   nav: {
     home: "হোম",
     courses: "কোর্সসমূহ",
@@ -16,6 +19,9 @@ export const text = {
     notice: "নোটিশ",
   },
   home: {
+    heroBadge: "সব শ্রেণির শিক্ষার্থীদের জন্য",
+    heroTitle: "সহজে শিখি, আনন্দে এগিয়ে যাই",
+    heroSubtitle: "ভিডিও ক্লাস, অনুশীলন আর পরীক্ষা, শিশুদের জন্য সহজ করে সাজানো। আজই যোগ দিন।",
     heroPrimary: "কোর্সে ভর্তি হন",
     heroSecondary: "ভর্তির নিয়ম",
     coursesTitle: "আমাদের কোর্সসমূহ",
@@ -76,6 +82,10 @@ export const text = {
     whatsappMessage: "WhatsApp-এ মেসেজ করুন",
     createAccount: "অ্যাকাউন্ট খুলুন",
     rights: "সর্বস্বত্ব সংরক্ষিত।",
+  },
+  authBrand: {
+    headline: "নিজের গতিতে শেখো, পরীক্ষায় নিজেকে যাচাই করো।",
+    body: "ফোনেই ক্লাস দেখো, পরীক্ষা দাও আর সঙ্গে সঙ্গে ফলাফল জানো।",
   },
   common: {
     tryAgain: "আবার চেষ্টা করুন",
@@ -189,6 +199,19 @@ export const guideSections = [
     tips: ["নতুন নোটিশ এলে মেনুতে লাল সংখ্যা দেখা যাবে।"],
   },
   {
+    id: "resources",
+    title: "রিসোর্স খোলা",
+    steps: [
+      { title: "রিসোর্সে ঢোকো", body: "ড্যাশবোর্ড থেকে \"রিসোর্স\"-এ ট্যাপ করো।" },
+      { title: "বেছে নাও", body: "ওপরের বই, প্রশ্নপত্র বা নোট ট্যাগে ট্যাপ করে পছন্দের ফাইল খুঁজে নাও।" },
+      { title: "খুলো", body: "\"খুলো\" বোতাম চাপলে ফাইলটি নতুন ট্যাবে খুলবে।" },
+    ],
+    tips: [
+      "ফাইল Google Drive-এ খুললে চাইলে ডাউনলোড করেও রাখতে পারো।",
+      "কোনো ফাইল না খুললে স্যারকে জানাও।",
+    ],
+  },
+  {
     id: "profile",
     title: "প্রোফাইল ও পাসওয়ার্ড",
     steps: [
@@ -199,3 +222,220 @@ export const guideSections = [
     tips: ["তোমার পাসওয়ার্ড অন্য কাউকে বোলো না।"],
   },
 ];
+
+export const sidebarText = {
+  dashboard: "ড্যাশবোর্ড",
+  collapse: "ছোট করো",
+  expand: "বড় করো",
+  logout: "লগ আউট",
+  menu: "মেনু",
+};
+
+export const resourceText = {
+  title: "রিসোর্স",
+  subtitle: "বই, প্রশ্নপত্র আর নোট এখানে পাবে",
+  searchPlaceholder: "খুঁজে দেখো...",
+  all: "সব",
+  allSubjects: "সব বিষয়",
+  categories: { book: "বই", question_paper: "প্রশ্নপত্র", note: "নোট", other: "অন্যান্য" },
+  open: "খুলো",
+  openHint: "ফাইলটি নতুন ট্যাবে খুলবে",
+  empty: "এখনো কোনো রিসোর্স নেই",
+  emptyFiltered: "এই ফিল্টারে কিছু পাওয়া যায়নি",
+};
+
+// English strings currently shown by non-admin pages/components.
+// Phase L1: values are kept character-for-character identical to the existing UI.
+export const commonText = {
+  somethingWentWrong: "Something went wrong",
+  serverUnreachable: "Cannot reach the server. Please check your internet connection.",
+  tryAgain: "Try again",
+  loading: "Loading...",
+  duration: "Duration",
+  totalMarks: "Total marks",
+  minutes: (n: number) => `${n} min`,
+  previous: "Previous",
+  startExam: "Start exam",
+  signIn: "Sign in",
+  password: "Password",
+  email: "Email",
+  submit: "Submit",
+  correct: "Correct",
+  free: "Free",
+  never: "Never",
+  justNow: "Just now",
+  minAgo: (n: number) => `${n} min ago`,
+  hoursAgo: (n: number) => `${n} hours ago`,
+  yesterday: "Yesterday",
+  hidePassword: "Hide password",
+  showPassword: "Show password",
+  facebook: "Facebook",
+  youtube: "YouTube",
+  whatsapp: "WhatsApp",
+  comingSoon: "This page is coming soon.",
+  studentNavigation: "Student navigation",
+  reviewRatingAria: (rating: number) => `${rating} out of 5`,
+};
+
+export const examListText = {
+  title: "Exams",
+  subtitle: "Find your exam, check the time, and start when it opens.",
+  liveNow: "Live now",
+  upcoming: "Upcoming",
+  closed: "Closed",
+  loadErrorHeading: "We couldn't load the exams",
+  fallbackLoadError: "Could not load exams",
+  empty: "No exams are scheduled right now. Please check back soon.",
+  opens: "Opens",
+  closes: "Closes",
+  signInToStart: "Sign in to start",
+  opensIn: (s: string) => `Opens in ${s}`,
+  timeDaysHours: (d: number, h: number) => `${d}d ${h}h`,
+  timeHoursMins: (h: number, m: number) => `${h}h ${m}m`,
+  timeMins: (m: number) => `${m}m`,
+  closedNotice: "This exam is closed.",
+};
+
+export const examRunText = {
+  saveSaved: "Saved",
+  savePending: "Unsaved changes",
+  saveSaving: "Saving...",
+  saveOffline: "Not saved, will retry",
+  notFound: "This exam was not found.",
+  fallbackLoadError: "Could not load the exam",
+  fallbackStartError: "Could not start the exam",
+  saveFailed: "We couldn't save your latest answers. Check your internet and try again.",
+  fallbackSubmitError: "Could not submit. Please try again.",
+  cannotOpen: "We can't open this exam",
+  backToExams: "Back to exams",
+  submittedTitle: "Exam submitted",
+  submittedBody:
+    "Your answers have been received. Results will be available after the exam closes.",
+  closesAt: "Closes at",
+  introTips: [
+    "The timer starts the moment you press Start.",
+    "Your answers are saved automatically while you work.",
+    "When time runs out, your exam is submitted automatically.",
+    "Keep your internet connection on until you submit.",
+  ],
+  starting: "Starting...",
+  noQuestions: "This exam has no questions.",
+  progress: (current: number, total: number, answered: number) =>
+    `Question ${current} of ${total} · ${answered} answered`,
+  timeLeft: "Time left",
+  goToQuestion: (n: number) => `Go to question ${n}`,
+  marks: (n: number) => `${n} ${n === 1 ? "mark" : "marks"}`,
+  writeAnswerPlaceholder: "Write your answer here",
+  submitExam: "Submit exam",
+  next: "Next",
+  confirmTitle: "Submit your exam?",
+  confirmYouAnswered: "You answered",
+  confirmOf: "of",
+  confirmQuestions: "questions.",
+  confirmUnanswered: " Unanswered questions get zero marks.",
+  confirmNoChanges: "You can't change answers after submitting.",
+  keepWorking: "Keep working",
+  timeUp: "Time's up. Submitting your exam...",
+  retrying: "Retrying...",
+};
+
+export const courseText = {
+  fallbackListLoadError: "Could not load courses",
+  fallbackLoadError: "Could not load course",
+  home: "Home",
+  lessonsCount: (n: number) => `${n} video ${n === 1 ? "lesson" : "lessons"}`,
+  admissionClosed: "Admission is closed",
+  startLearning: "Start learning",
+  createAccountToStart: "Create account to start",
+  alreadyStudent: "Already a student?",
+  aboutThisCourse: "About this course",
+  descriptionFallback: "More details will be added soon.",
+  lessonsHeading: (n: number) => `Lessons (${n})`,
+  lessonsSoon: "Lessons will be added soon.",
+};
+
+export const learnText = {
+  fallbackLoadError: "Could not load lessons",
+  empty: "No lessons have been added yet. Please check back soon.",
+  lessonProgress: (current: number, total: number) => `Lesson ${current} of ${total}`,
+  nextLesson: "Next lesson",
+  openNotes: "Open notes",
+  playlistTitle: "Course lessons",
+};
+
+export const authText = {
+  signInTitle: "Welcome back",
+  signInSubtitle: "Sign in to continue your classes and exams.",
+  newHere: "New here?",
+  createAnAccountLink: "Create an account",
+  identifierLabel: "Email or phone",
+  identifierPlaceholder: "you@example.com or 01XXXXXXXXX",
+  passwordPlaceholder: "Your password",
+  signingIn: "Signing in...",
+  signUpTitle: "Create your account",
+  signUpSubtitle: "Join the academy in less than a minute.",
+  alreadyHaveAccount: "Already have an account?",
+  fullNameLabel: "Full name",
+  fullNamePlaceholder: "Your name",
+  emailPlaceholder: "you@example.com",
+  phoneLabel: "Phone",
+  phoneTitle: "11-digit mobile number, like 01712345678",
+  phonePlaceholder: "01XXXXXXXXX",
+  guardianPhoneLabel: "Guardian's phone",
+  optionalHint: "Optional",
+  passwordHint: "At least 6 characters",
+  choosePasswordPlaceholder: "Choose a password",
+  creatingAccount: "Creating account...",
+  createAccountButton: "Create account",
+};
+
+export const blockedText = {
+  teacherFallback: "your teacher",
+  title: "Your account is blocked",
+  body: (teacher: string) =>
+    `You can't access your classes or exams right now. Please contact ${teacher} to find out why and to get your account restored.`,
+  messageButton: (teacher: string) => `Message ${teacher}`,
+  backHome: "Back to home",
+};
+
+export const resultText = {
+  awaitingMarking: "Awaiting marking",
+  notAnswered: "Not answered",
+  marked: "Marked",
+  wrong: "Wrong",
+  yourAnswer: "Your answer",
+  yourAnswerColon: "Your answer:",
+  none: "none",
+  correctAnswerLabel: "Correct answer:",
+  noAnswer: "No answer",
+  modelAnswer: "Model answer",
+  marksOutOf: (n: number) => ` / ${n} marks`,
+  fallbackLoadError: "Could not load the result",
+  loadErrorHeading: "We couldn't load this result",
+  awaitingShortAnswers: (score: number, total: number) =>
+    `Your short answers are not marked yet. Your score so far is ${score} of ${total}.`,
+  passed: "Passed",
+  notPassed: "Not passed",
+  scoreSuffix: (n: number) => ` / ${n}`,
+  submittedAt: (date: string) => `Submitted ${date}`,
+  answersHiddenNotice: "Correct answers will be shown after the exam closes for everyone.",
+  pass: "Pass",
+  fail: "Fail",
+};
+
+export const avatarText = {
+  names: [
+    "Lion",
+    "Cat",
+    "Panda",
+    "Owl",
+    "Fox",
+    "Rabbit",
+    "Tiger",
+    "Bear",
+    "Frog",
+    "Dolphin",
+    "Koala",
+    "Penguin",
+  ],
+};

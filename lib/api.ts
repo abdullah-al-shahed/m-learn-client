@@ -1,3 +1,5 @@
+import { commonText } from "@/lib/text";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "mla_token";
 
@@ -62,10 +64,7 @@ export async function api<T>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(
-      "Cannot reach the server. Please check your internet connection.",
-      0
-    );
+    throw new ApiError(commonText.serverUnreachable, 0);
   }
 
   const data = await res.json().catch(() => ({}));
@@ -73,7 +72,7 @@ export async function api<T>(
   if (!res.ok) {
     const code = typeof data.code === "string" ? data.code : undefined;
     const error = new ApiError(
-      data.message || "Something went wrong",
+      data.message || commonText.somethingWentWrong,
       res.status,
       code
     );

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, GraduationCap, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import SiteLogo from "@/components/SiteLogo";
 import type { SiteSettings } from "@/lib/types";
 import { useSiteSettings } from "@/lib/useSiteSettings";
-import { text } from "@/lib/text";
+import { waLink } from "@/lib/whatsapp";
+import { commonText, text } from "@/lib/text";
 
 function FacebookIcon() {
   return (
@@ -22,13 +24,6 @@ function YoutubeIcon() {
   );
 }
 
-const quickLinks = [
-  { href: "/courses", label: text.nav.courses },
-  { href: "/exams", label: text.nav.exams },
-  { href: "/sign-in", label: text.nav.signIn },
-  { href: "/sign-up", label: text.footer.createAccount },
-];
-
 type FooterProps = {
   settings?: SiteSettings;
 };
@@ -37,28 +32,39 @@ function getCurrentYear(): number {
   return new Date().getFullYear();
 }
 
+function isExternalHref(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
+
 export default function Footer({ settings: settingsProp }: FooterProps) {
   const settingsFromHook = useSiteSettings();
   const settings = settingsProp ?? settingsFromHook;
   const { contact, social, teacher } = settings;
 
-  const hasContact =
-    contact.phone || contact.whatsapp || contact.email || contact.address || contact.hours;
+  const whatsappHref = waLink(contact.whatsapp);
+
+  const hasContact = Boolean(
+    contact.phone.trim() ||
+      whatsappHref ||
+      contact.email.trim() ||
+      contact.address.trim() ||
+      contact.hours.trim(),
+  );
 
   const socials = [
-    social.facebook && {
-      href: social.facebook,
-      label: "Facebook",
+    social.facebook.trim() && {
+      href: social.facebook.trim(),
+      label: commonText.facebook,
       icon: <FacebookIcon />,
     },
-    social.youtube && {
-      href: social.youtube,
-      label: "YouTube",
+    social.youtube.trim() && {
+      href: social.youtube.trim(),
+      label: commonText.youtube,
       icon: <YoutubeIcon />,
     },
-    contact.whatsapp && {
-      href: `https://wa.me/${contact.whatsapp}`,
-      label: "WhatsApp",
+    whatsappHref && {
+      href: whatsappHref,
+      label: commonText.whatsapp,
       icon: <MessageCircle size={20} />,
     },
   ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode }[];
@@ -71,10 +77,15 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
     <footer id="contact" className="scroll-mt-20 bg-brand-900 text-brand-100">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-3">
         <div>
-          <div className="flex items-center gap-2 text-lg font-semibold text-white">
-            <GraduationCap size={26} className="shrink-0 text-accent-400" />
-            <span>{settings.siteName}</span>
-          </div>
+          <Link href="/" className="inline-flex text-lg font-semibold text-white" aria-label={settings.siteName}>
+            <SiteLogo
+              name={settings.siteName}
+              logoUrl={settings.logoUrl}
+              iconClassName="shrink-0 text-accent-400"
+              imageClassName="h-10 w-auto"
+              textClassName="truncate"
+            />
+          </Link>
           <p className="mt-3 max-w-xs text-sm leading-relaxed">{settings.tagline}</p>
 
           {socials.length > 0 && (
@@ -100,11 +111,22 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
             {text.footer.quickLinks}
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {quickLinks.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="transition hover:text-accent-400">
-                  {link.label}
-                </Link>
+            {settings.footerLinks.map((link, index) => (
+              <li key={`${link.href}-${link.label}-${index}`}>
+                {isExternalHref(link.href) ? (
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition hover:text-accent-400"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link href={link.href} className="transition hover:text-accent-400">
+                    {link.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -116,7 +138,7 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
           </h3>
           {hasContact ? (
             <ul className="mt-4 space-y-3 text-sm">
-              {contact.phone && (
+              {contact.phone.trim() && (
                 <li className="flex items-start gap-3">
                   <Phone size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <a href={`tel:${contact.phone}`} className="transition hover:text-white">
@@ -124,11 +146,11 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
                   </a>
                 </li>
               )}
-              {contact.whatsapp && (
+              {whatsappHref && (
                 <li className="flex items-start gap-3">
                   <MessageCircle size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <a
-                    href={`https://wa.me/${contact.whatsapp}`}
+                    href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="transition hover:text-white"
@@ -137,7 +159,7 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
                   </a>
                 </li>
               )}
-              {contact.email && (
+              {contact.email.trim() && (
                 <li className="flex items-start gap-3">
                   <Mail size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <a
@@ -148,13 +170,13 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
                   </a>
                 </li>
               )}
-              {contact.address && (
+              {contact.address.trim() && (
                 <li className="flex items-start gap-3">
                   <MapPin size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <span>{contact.address}</span>
                 </li>
               )}
-              {contact.hours && (
+              {contact.hours.trim() && (
                 <li className="flex items-start gap-3">
                   <Clock size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <span>{contact.hours}</span>

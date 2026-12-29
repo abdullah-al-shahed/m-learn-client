@@ -34,7 +34,7 @@ async function fetchCourses(): Promise<Course[]> {
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await fetchHomeContent();
   return {
-    title: settings.siteName,
+    title: { absolute: settings.siteName },
     description: settings.tagline,
   };
 }
@@ -52,13 +52,13 @@ export default async function Home() {
       <main>
         <Hero settings={settings} />
         <StatsStrip stats={settings.stats} />
-        <CoursesSection courses={courses} />
-        <WhySection />
-        <TeacherSection teacher={settings.teacher} />
-        <GuardianReviews reviews={reviews} />
-        <StudentStories reviews={reviews} />
-        <FaqSection faqs={faqs} />
-        <CtaSection whatsapp={settings.contact.whatsapp} />
+        <CoursesSection courses={courses} settings={settings} />
+        <WhySection settings={settings} />
+        <TeacherSection settings={settings} />
+        <GuardianReviews reviews={reviews} settings={settings} />
+        <StudentStories reviews={reviews} settings={settings} />
+        <FaqSection faqs={faqs} settings={settings} />
+        <CtaSection settings={settings} />
       </main>
       <Footer settings={settings} />
     </>

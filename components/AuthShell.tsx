@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
+import SiteLogo from "@/components/SiteLogo";
+import { useSiteSettings } from "@/lib/useSiteSettings";
 
 type AuthShellProps = {
   title: string;
@@ -14,6 +17,9 @@ export default function AuthShell({
   footer,
   children,
 }: AuthShellProps) {
+  const settings = useSiteSettings();
+  const siteName = settings.siteName;
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel: only on large screens */}
@@ -23,26 +29,29 @@ export default function AuthShell({
 
         <Link
           href="/"
-          className="relative flex items-center gap-2 font-display text-xl font-semibold"
+          className="relative font-display text-xl font-semibold"
+          aria-label={siteName}
         >
-          <GraduationCap size={28} className="text-accent-400" />
-          Mamun&apos;s Learning Academy
+          <SiteLogo
+            name={siteName}
+            logoUrl={settings.logoUrl}
+            iconClassName="text-accent-400"
+            imageClassName="h-10 w-auto"
+            textClassName="truncate"
+            priority
+          />
         </Link>
 
         <div className="relative">
           <h2 className="text-4xl font-bold leading-tight">
-            Learn at your own pace.
-            <span className="block text-accent-400">Prove it in the exam.</span>
+            {settings.authBrand.headline}
           </h2>
           <p className="mt-4 max-w-md text-blue-100">
-            Watch classes, take exams on your phone and see your results
-            instantly.
+            {settings.authBrand.body}
           </p>
         </div>
 
-        <p className="relative text-sm text-blue-200">
-          Mamun&apos;s Learning Academy
-        </p>
+        <p className="relative text-sm text-blue-200">{siteName}</p>
       </aside>
 
       {/* Form panel */}
@@ -50,10 +59,17 @@ export default function AuthShell({
         <div className="w-full max-w-md animate-fade-up">
           <Link
             href="/"
-            className="mb-8 flex items-center gap-2 font-display font-semibold text-brand-900 lg:hidden"
+            className="mb-8 font-display font-semibold text-brand-900 lg:hidden"
+            aria-label={siteName}
           >
-            <GraduationCap size={24} />
-            Mamun&apos;s Learning Academy
+            <SiteLogo
+              name={siteName}
+              logoUrl={settings.logoUrl}
+              iconClassName="text-brand-600"
+              imageClassName="h-9 w-auto"
+              textClassName="truncate"
+              priority
+            />
           </Link>
 
           <h1 className="text-3xl font-bold text-ink">{title}</h1>

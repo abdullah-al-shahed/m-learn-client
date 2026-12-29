@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import type { Course } from "@/lib/types";
+import type { Course, SiteSettings } from "@/lib/types";
 import CourseCard from "@/components/CourseCard";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
@@ -8,9 +8,10 @@ import { text } from "@/lib/text";
 
 type CoursesSectionProps = {
   courses: Course[];
+  settings: SiteSettings;
 };
 
-export default function CoursesSection({ courses }: CoursesSectionProps) {
+export default function CoursesSection({ courses, settings }: CoursesSectionProps) {
   const visible = courses.slice(0, 6);
 
   return (
@@ -18,8 +19,8 @@ export default function CoursesSection({ courses }: CoursesSectionProps) {
       <div className="mx-auto max-w-6xl px-5">
         <Reveal>
           <SectionHeading
-            title={text.home.coursesTitle}
-            subtitle={text.home.coursesSubtitle}
+            title={settings.sections.coursesTitle}
+            subtitle={settings.sections.coursesSubtitle}
           />
         </Reveal>
 

@@ -195,18 +195,55 @@ export type Notice = {
   createdAt: string;
 };
 
+export type LinkItem = { label: string; href: string };
+export type WhyCard = { title: string; body: string };
+
 export type SiteSettings = {
   siteName: string;
   tagline: string;
+  logoUrl: string;
+  heroImageUrl: string;
   heroBadge: string;
   heroTitle: string;
   heroSubtitle: string;
+  heroPrimaryCta: LinkItem;
+  heroSecondaryCta: LinkItem;
   stats: { value: string; label: string }[];
+  why: {
+    title: string;
+    subtitle: string;
+    cards: WhyCard[];
+  };
   teacher: {
     name: string;
     title: string;
     bio: string;
     photoUrl: string;
+  };
+  teacherSection: {
+    title: string;
+    subtitle: string;
+  };
+  cta: {
+    title: string;
+    body: string;
+    joinLabel: string;
+    whatsappLabel: string;
+  };
+  footerLinks: LinkItem[];
+  sections: {
+    coursesTitle: string;
+    coursesSubtitle: string;
+    guardianTitle: string;
+    guardianSubtitle: string;
+    storiesTitle: string;
+    storiesSubtitle: string;
+    faqTitle: string;
+    faqSubtitle: string;
+  };
+  authBrand: {
+    headline: string;
+    body: string;
   };
   contact: {
     phone: string;
@@ -221,11 +258,30 @@ export type SiteSettings = {
   };
 };
 
+export type ResourceCategory = "book" | "question_paper" | "note" | "other";
+
+export type Resource = {
+  id: string;
+  title: string;
+  description: string;
+  category: ResourceCategory;
+  subject: string;
+  url: string;
+  createdAt: string;
+};
+
+export type AdminResource = Resource & {
+  isPublished: boolean;
+  isSample: boolean;
+  updatedAt: string;
+};
+
 export type StudentSummary = {
   liveExams: number;
   upcomingExams: number;
   completedExams: number;
   courses: number;
   newNotices: number;
+  resources: number;
   latestNotice: { id: string; title: string; important: boolean; createdAt: string } | null;
 };

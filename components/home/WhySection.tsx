@@ -1,7 +1,7 @@
 import { ClipboardList, MessageCircle, Smartphone, Video } from "lucide-react";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { text } from "@/lib/text";
+import type { SiteSettings } from "@/lib/types";
 
 const icons = [Video, ClipboardList, Smartphone, MessageCircle];
 const tones = [
@@ -11,23 +11,22 @@ const tones = [
   "bg-sky-50 text-sky-700",
 ];
 
-export default function WhySection() {
+export default function WhySection({ settings }: { settings: SiteSettings }) {
+  const { title, subtitle, cards } = settings.why;
+
   return (
     <section className="bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-5">
         <Reveal>
-          <SectionHeading
-            title={text.home.whyTitle}
-            subtitle={text.home.whySubtitle}
-          />
+          <SectionHeading title={title} subtitle={subtitle} />
         </Reveal>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {text.home.why.map((item, index) => {
-            const Icon = icons[index] ?? Video;
-            const tone = tones[index] ?? tones[0];
+          {cards.map((item, index) => {
+            const Icon = icons[index % icons.length];
+            const tone = tones[index % tones.length];
             return (
-              <Reveal key={item.title} delay={index * 70}>
+              <Reveal key={`${item.title}-${index}`} delay={index * 70}>
                 <div className="card h-full p-6">
                   <div
                     className={`flex h-14 w-14 items-center justify-center rounded-2xl ${tone}`}

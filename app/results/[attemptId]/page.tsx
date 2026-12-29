@@ -11,7 +11,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ResultDetail, ResultQuestion } from "@/lib/types";
-import { studentText } from "@/lib/text";
+import { commonText, resultText, studentText } from "@/lib/text";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -20,20 +20,20 @@ type Verdict = { label: string; className: string };
 function verdictOf(q: ResultQuestion): Verdict {
   if (q.type === "short") {
     if (q.marksObtained === null) {
-      return { label: "Awaiting marking", className: "bg-amber-100 text-amber-700" };
+      return { label: resultText.awaitingMarking, className: "bg-amber-100 text-amber-700" };
     }
     if (q.yourAnswer.trim() === "") {
-      return { label: "Not answered", className: "bg-slate-100 text-muted" };
+      return { label: resultText.notAnswered, className: "bg-slate-100 text-muted" };
     }
-    return { label: "Marked", className: "bg-brand-50 text-brand-800" };
+    return { label: resultText.marked, className: "bg-brand-50 text-brand-800" };
   }
   if (q.yourAnswer.trim() === "") {
-    return { label: "Not answered", className: "bg-slate-100 text-muted" };
+    return { label: resultText.notAnswered, className: "bg-slate-100 text-muted" };
   }
   if (q.marksObtained === q.marks) {
-    return { label: "Correct", className: "bg-green-100 text-success" };
+    return { label: commonText.correct, className: "bg-green-100 text-success" };
   }
-  return { label: "Wrong", className: "bg-red-100 text-danger" };
+  return { label: resultText.wrong, className: "bg-red-100 text-danger" };
 }
 
 function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number; reveal: boolean }) {
@@ -77,8 +77,8 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
                   {LETTERS[i]}
                 </span>
                 <span className="flex-1 text-ink">{option}</span>
-                {picked && <span className="text-xs font-semibold text-muted">Your answer</span>}
-                {isCorrect && <span className="text-xs font-semibold text-success">Correct</span>}
+                {picked && <span className="text-xs font-semibold text-muted">{resultText.yourAnswer}</span>}
+                {isCorrect && <span className="text-xs font-semibold text-success">{commonText.correct}</span>}
               </li>
             );
           })}
@@ -88,12 +88,12 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
       {q.type === "truefalse" && (
         <div className="space-y-1 pl-10 text-sm">
           <p className="text-muted">
-            Your answer:{" "}
-            <span className="font-semibold capitalize text-ink">{q.yourAnswer || "none"}</span>
+            {resultText.yourAnswerColon}{" "}
+            <span className="font-semibold capitalize text-ink">{q.yourAnswer || resultText.none}</span>
           </p>
           {reveal && q.correctAnswer && (
             <p className="text-muted">
-              Correct answer:{" "}
+              {resultText.correctAnswerLabel}{" "}
               <span className="font-semibold capitalize text-success">{q.correctAnswer}</span>
             </p>
           )}
@@ -103,14 +103,14 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
       {q.type === "short" && (
         <div className="space-y-3 pl-10 text-sm">
           <div>
-            <p className="mb-1 text-muted">Your answer</p>
+            <p className="mb-1 text-muted">{resultText.yourAnswer}</p>
             <p className="whitespace-pre-wrap rounded-xl bg-slate-50 px-3 py-2 text-ink">
-              {q.yourAnswer || "No answer"}
+              {q.yourAnswer || resultText.noAnswer}
             </p>
           </div>
           {reveal && q.correctAnswer && (
             <div>
-              <p className="mb-1 text-muted">Model answer</p>
+              <p className="mb-1 text-muted">{resultText.modelAnswer}</p>
               <p className="whitespace-pre-wrap rounded-xl bg-green-50 px-3 py-2 text-ink">
                 {q.correctAnswer}
               </p>
@@ -121,7 +121,7 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
 
       <p className="pl-10 text-sm font-semibold text-ink">
         {q.marksObtained === null ? "?" : q.marksObtained}
-        <span className="font-medium text-muted"> / {q.marks} marks</span>
+        <span className="font-medium text-muted">{resultText.marksOutOf(q.marks)}</span>
       </p>
     </li>
   );
@@ -150,7 +150,9 @@ export default function ResultPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : "Could not load the result");
+          setError(
+            err instanceof ApiError ? err.message : resultText.fallbackLoadError,
+          );
         }
       });
 
@@ -189,10 +191,10 @@ export default function ResultPage() {
 
         {error ? (
           <div className="card mt-4 text-center">
-            <p className="font-medium text-ink">We couldn&apos;t load this result</p>
+            <p className="font-medium text-ink">{resultText.loadErrorHeading}</p>
             <p className="mt-1 text-sm text-muted">{error}</p>
             <button onClick={retry} className="btn btn-primary mt-4">
-              Try again
+              {commonText.tryAgain}
             </button>
           </div>
         ) : result === null ? (
@@ -208,17 +210,18 @@ export default function ResultPage() {
 
               {result.needsReview ? (
                 <>
-                  <p className="mt-2 text-xl font-bold">Awaiting marking</p>
+                  <p className="mt-2 text-xl font-bold">{resultText.awaitingMarking}</p>
                   <p className="mt-1 text-sm text-brand-100">
-                    Your short answers are not marked yet. Your score so far is {result.score} of{" "}
-                    {result.totalMarks}.
+                    {resultText.awaitingShortAnswers(result.score, result.totalMarks)}
                   </p>
                 </>
               ) : (
                 <div className="mt-2 flex flex-wrap items-end gap-3">
                   <p className="text-5xl font-bold">
                     {result.score}
-                    <span className="text-xl font-medium text-brand-100"> / {result.totalMarks}</span>
+                    <span className="text-xl font-medium text-brand-100">
+                      {resultText.scoreSuffix(result.totalMarks)}
+                    </span>
                   </p>
                   {showPassBadge && (
                     <span
@@ -226,21 +229,21 @@ export default function ResultPage() {
                         result.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
                       }`}
                     >
-                      {result.passed ? "Passed" : "Not passed"}
+                      {result.passed ? resultText.passed : resultText.notPassed}
                     </span>
                   )}
                 </div>
               )}
 
               <p className="mt-4 text-xs text-brand-100">
-                Submitted {formatDateTime(result.submittedAt)}
+                {resultText.submittedAt(formatDateTime(result.submittedAt))}
               </p>
             </div>
 
             {!result.correctAnswersVisible && (
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 <Lock size={18} className="mt-0.5 shrink-0" />
-                <p>Correct answers will be shown after the exam closes for everyone.</p>
+                <p>{resultText.answersHiddenNotice}</p>
               </div>
             )}
 

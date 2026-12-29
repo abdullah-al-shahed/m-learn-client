@@ -1,14 +1,44 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { BookOpen, GraduationCap, Trophy } from "lucide-react";
-import type { SiteSettings } from "@/lib/types";
+import type { LinkItem, SiteSettings } from "@/lib/types";
 import { text } from "@/lib/text";
 
 type HeroProps = {
   settings: SiteSettings;
 };
 
+function HeroCtaLink({ cta, className }: { cta: LinkItem; className: string }) {
+  const href = cta.href.trim();
+  if (!href) return null;
+  if (/^https?:\/\//i.test(href)) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        {cta.label}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {cta.label}
+    </Link>
+  );
+}
+
 export default function Hero({ settings }: HeroProps) {
-  const hasPhoto = settings.teacher.photoUrl.trim().length > 0;
+  const [failedHeroUrl, setFailedHeroUrl] = useState("");
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState("");
+  const heroImageUrl = settings.heroImageUrl.trim();
+  const photoUrl = settings.teacher.photoUrl.trim();
+  const showHeroImage = heroImageUrl.length > 0 && failedHeroUrl !== heroImageUrl;
+  const hasPhoto = photoUrl.length > 0 && failedPhotoUrl !== photoUrl;
 
   return (
     <section className="relative overflow-hidden bg-linear-to-br from-brand-900 via-brand-800 to-brand-600">
@@ -28,30 +58,50 @@ export default function Hero({ settings }: HeroProps) {
             {settings.heroSubtitle}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/sign-up" className="btn btn-accent px-7">
-              {text.home.heroPrimary}
-            </Link>
-            <Link
-              href="/#faq"
+            <HeroCtaLink
+              cta={settings.heroPrimaryCta}
+              className="btn btn-accent px-7"
+            />
+            <HeroCtaLink
+              cta={settings.heroSecondaryCta}
               className="btn border border-white/40 text-white hover:bg-white/10"
-            >
-              {text.home.heroSecondary}
-            </Link>
+            />
           </div>
         </div>
 
         <div className="relative animate-fade-up lg:justify-self-end">
-          {hasPhoto ? (
+          {showHeroImage ? (
+            <div className="relative mx-auto w-full max-w-lg">
+              <div className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-linear-to-br from-accent-400/35 via-brand-600/30 to-brand-900/30 blur-2xl" />
+              <div className="pointer-events-none absolute inset-4 rounded-full bg-white/10 blur-xl" />
+              <div className="relative flex aspect-[4/3] items-center justify-center rounded-[2rem] border border-white/20 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin-configured external hero image URL; next/image needs remote domain config. */}
+                <img
+                  src={heroImageUrl}
+                  alt={settings.siteName}
+                  width={640}
+                  height={480}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="max-h-[320px] w-full object-contain"
+                  onError={() => setFailedHeroUrl(heroImageUrl)}
+                />
+              </div>
+            </div>
+          ) : hasPhoto ? (
             <div className="relative mx-auto max-w-md">
               <div className="absolute -right-4 -top-4 h-full w-full rounded-[2rem] bg-accent-400/20" />
               <div className="absolute -bottom-4 -left-4 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
               <div className="relative overflow-hidden rounded-[2rem] border-4 border-white/20 shadow-2xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- admin-configured external teacher photo URL. */}
                 <img
-                  src={settings.teacher.photoUrl}
+                  src={photoUrl}
                   alt={settings.teacher.name || settings.siteName}
                   loading="lazy"
+                  decoding="async"
                   className="aspect-[4/5] w-full object-cover"
+                  onError={() => setFailedPhotoUrl(photoUrl)}
                 />
               </div>
               <div className="absolute -left-3 bottom-8 rounded-2xl bg-white px-4 py-3 shadow-lg sm:-left-6">

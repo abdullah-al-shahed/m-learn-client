@@ -10,6 +10,7 @@ import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { ApiError } from "@/lib/api";
 import { homeFor, safeNext } from "@/lib/routes";
+import { authText, commonText } from "@/lib/text";
 
 // Where to go after signing in (from ?next=/some/path), if anywhere
 function getNext(): string | null {
@@ -44,47 +45,47 @@ export default function SignInPage() {
       const signedIn = await signIn(identifier, password);
       router.replace(getNext() ?? homeFor(signedIn.role));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      setError(err instanceof ApiError ? err.message : commonText.somethingWentWrong);
       setSubmitting(false);
     }
   }
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to continue your classes and exams."
+      title={authText.signInTitle}
+      subtitle={authText.signInSubtitle}
       footer={
         <>
-          New here?{" "}
+          {authText.newHere}{" "}
           <Link
             href="/sign-up"
             className="font-semibold text-brand-900 hover:underline"
           >
-            Create an account
+            {authText.createAnAccountLink}
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        <Field label="Email or phone" htmlFor="identifier">
+        <Field label={authText.identifierLabel} htmlFor="identifier">
           <input
             id="identifier"
             name="identifier"
             type="text"
             required
             autoComplete="username"
-            placeholder="you@example.com or 01XXXXXXXXX"
+            placeholder={authText.identifierPlaceholder}
             className="input"
           />
         </Field>
 
-        <Field label="Password" htmlFor="password">
+        <Field label={commonText.password} htmlFor="password">
           <PasswordInput
             id="password"
             name="password"
             required
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={authText.passwordPlaceholder}
           />
         </Field>
 
@@ -104,10 +105,10 @@ export default function SignInPage() {
         >
           {submitting ? (
             <>
-              <Spinner /> Signing in...
+              <Spinner /> {authText.signingIn}
             </>
           ) : (
-            "Sign in"
+            commonText.signIn
           )}
         </button>
       </form>

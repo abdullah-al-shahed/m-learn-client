@@ -9,6 +9,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { examCourseLabel, formatDateTime } from "@/lib/format";
 import type { Exam } from "@/lib/types";
+import { commonText, examListText } from "@/lib/text";
 
 type Status = "live" | "upcoming" | "closed";
 
@@ -27,15 +28,15 @@ function timeUntil(target: string, now: number): string {
   const d = Math.floor(minutes / 1440);
   const h = Math.floor((minutes % 1440) / 60);
   const m = minutes % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+  if (d > 0) return examListText.timeDaysHours(d, h);
+  if (h > 0) return examListText.timeHoursMins(h, m);
+  return examListText.timeMins(m);
 }
 
 const BADGE: Record<Status, { label: string; className: string }> = {
-  live: { label: "Live now", className: "bg-green-100 text-success" },
-  upcoming: { label: "Upcoming", className: "bg-brand-50 text-brand-800" },
-  closed: { label: "Closed", className: "bg-slate-100 text-muted" },
+  live: { label: examListText.liveNow, className: "bg-green-100 text-success" },
+  upcoming: { label: examListText.upcoming, className: "bg-brand-50 text-brand-800" },
+  closed: { label: examListText.closed, className: "bg-slate-100 text-muted" },
 };
 
 const ORDER: Record<Status, number> = { live: 0, upcoming: 1, closed: 2 };
@@ -63,7 +64,7 @@ export default function ExamsPage() {
       .catch((err) => {
         if (!cancelled) {
           setError(
-            err instanceof ApiError ? err.message : "Could not load exams",
+            err instanceof ApiError ? err.message : examListText.fallbackLoadError,
           );
         }
       });
@@ -95,20 +96,18 @@ export default function ExamsPage() {
     <>
       <Navbar />
       <main className="mx-auto min-h-[70vh] max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-bold text-ink">Exams</h1>
-        <p className="mt-2 text-muted">
-          Find your exam, check the time, and start when it opens.
-        </p>
+        <h1 className="text-3xl font-bold text-ink">{examListText.title}</h1>
+        <p className="mt-2 text-muted">{examListText.subtitle}</p>
 
         <div className="mt-8 space-y-4">
           {error ? (
             <div className="card text-center">
               <p className="font-medium text-ink">
-                We couldn&apos;t load the exams
+                {examListText.loadErrorHeading}
               </p>
               <p className="mt-1 text-sm text-muted">{error}</p>
               <button onClick={retry} className="btn btn-primary mt-4">
-                Try again
+                {commonText.tryAgain}
               </button>
             </div>
           ) : sorted === null ? (
@@ -120,9 +119,7 @@ export default function ExamsPage() {
               </div>
             ))
           ) : sorted.length === 0 ? (
-            <div className="card text-center text-muted">
-              No exams are scheduled right now. Please check back soon.
-            </div>
+            <div className="card text-center text-muted">{examListText.empty}</div>
           ) : (
             sorted.map((exam) => {
               const status = getStatus(exam, now);
@@ -149,25 +146,25 @@ export default function ExamsPage() {
 
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
                     <div>
-                      <dt className="text-muted">Opens</dt>
+                      <dt className="text-muted">{examListText.opens}</dt>
                       <dd className="font-medium text-ink">
                         {formatDateTime(exam.startAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Closes</dt>
+                      <dt className="text-muted">{examListText.closes}</dt>
                       <dd className="font-medium text-ink">
                         {formatDateTime(exam.endAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Duration</dt>
+                      <dt className="text-muted">{commonText.duration}</dt>
                       <dd className="font-medium text-ink">
-                        {exam.durationMin} min
+                        {commonText.minutes(exam.durationMin)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Total marks</dt>
+                      <dt className="text-muted">{commonText.totalMarks}</dt>
                       <dd className="font-medium text-ink">
                         {exam.totalMarks}
                       </dd>
@@ -180,26 +177,26 @@ export default function ExamsPage() {
                         href={`/exams/${exam._id}`}
                         className="btn btn-primary w-full sm:w-auto"
                       >
-                        <Play size={18} /> Start exam
+                        <Play size={18} /> {commonText.startExam}
                       </Link>
                     ) : (
                       <Link
                         href={`/sign-in?next=${encodeURIComponent(`/exams/${exam._id}`)}`}
                         className="btn btn-accent w-full sm:w-auto"
                       >
-                        Sign in to start
+                        {examListText.signInToStart}
                       </Link>
                     ))}
 
                   {status === "upcoming" && (
                     <p className="flex items-center gap-2 text-sm font-medium text-brand-800">
-                      <Clock size={16} /> Opens in{" "}
-                      {timeUntil(exam.startAt, now)}
+                      <Clock size={16} />{" "}
+                      {examListText.opensIn(timeUntil(exam.startAt, now))}
                     </p>
                   )}
 
                   {status === "closed" && (
-                    <p className="text-sm text-muted">This exam is closed.</p>
+                    <p className="text-sm text-muted">{examListText.closedNotice}</p>
                   )}
                 </div>
               );

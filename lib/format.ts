@@ -1,7 +1,8 @@
 import { Exam } from "@/lib/types";
+import { commonText } from "@/lib/text";
 
 export function formatFee(fee: number): string {
-  return fee > 0 ? `৳${fee.toLocaleString("en-US")}` : "Free";
+  return fee > 0 ? `৳${fee.toLocaleString("en-US")}` : commonText.free;
 }
 
 // Always shows Bangladesh time, whatever the device's timezone is
@@ -33,18 +34,18 @@ export function isNewNoticeAt(iso: string, now: number): boolean {
 
 // Friendly "last active" label, always relative to Bangladesh time for older dates
 export function timeAgo(iso: string | null): string {
-  if (!iso) return "Never";
+  if (!iso) return commonText.never;
 
   const then = new Date(iso).getTime();
-  if (!Number.isFinite(then)) return "Never";
+  if (!Number.isFinite(then)) return commonText.never;
 
   const diffMin = Math.floor((nowMs() - then) / 60000);
-  if (diffMin < 1) return "Just now";
-  if (diffMin < 60) return `${diffMin} min ago`;
+  if (diffMin < 1) return commonText.justNow;
+  if (diffMin < 60) return commonText.minAgo(diffMin);
 
   const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours} hours ago`;
-  if (diffHours < 48) return "Yesterday";
+  if (diffHours < 24) return commonText.hoursAgo(diffHours);
+  if (diffHours < 48) return commonText.yesterday;
 
   return new Date(iso).toLocaleDateString("en-GB", {
     day: "numeric",

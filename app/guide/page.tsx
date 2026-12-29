@@ -9,14 +9,8 @@ import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { useSiteSettings } from "@/lib/useSiteSettings";
+import { waLink } from "@/lib/whatsapp";
 import { guideSections, studentText } from "@/lib/text";
-
-function waLink(number: string): string {
-  const digits = number.replace(/[^\d]/g, "");
-  if (!digits) return "#";
-  const normalized = digits.startsWith("0") ? `88${digits}` : digits;
-  return `https://wa.me/${normalized}`;
-}
 
 export default function GuidePage() {
   const router = useRouter();
@@ -35,7 +29,7 @@ export default function GuidePage() {
     );
   }
 
-  const whatsapp = settings.contact.whatsapp || settings.contact.phone;
+  const whatsappHref = waLink(settings.contact.whatsapp) || waLink(settings.contact.phone);
 
   return (
     <>
@@ -129,9 +123,9 @@ export default function GuidePage() {
                 <div>
                   <h2 className="text-lg font-bold text-ink">{studentText.guide.helpTitle}</h2>
                   <p className="mt-1 text-sm leading-relaxed text-muted">{studentText.guide.helpBody}</p>
-                  {whatsapp ? (
+                  {whatsappHref ? (
                     <a
-                      href={waLink(whatsapp)}
+                      href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-primary mt-4"

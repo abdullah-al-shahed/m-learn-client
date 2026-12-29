@@ -4,10 +4,11 @@ import SectionHeading from "@/components/home/SectionHeading";
 import { text } from "@/lib/text";
 
 type TeacherSectionProps = {
-  teacher: SiteSettings["teacher"];
+  settings: SiteSettings;
 };
 
-export default function TeacherSection({ teacher }: TeacherSectionProps) {
+export default function TeacherSection({ settings }: TeacherSectionProps) {
+  const { teacher, teacherSection } = settings;
   const hasBio = teacher.bio.trim().length > 0;
   const hasTitle = teacher.title.trim().length > 0;
   const hasPhoto = teacher.photoUrl.trim().length > 0;
@@ -20,8 +21,8 @@ export default function TeacherSection({ teacher }: TeacherSectionProps) {
       <div className="mx-auto max-w-6xl px-5">
         <Reveal>
           <SectionHeading
-            title={text.home.teacherTitle}
-            subtitle={text.home.teacherSubtitle}
+            title={teacherSection.title}
+            subtitle={teacherSection.subtitle}
           />
         </Reveal>
 

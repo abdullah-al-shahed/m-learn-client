@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import type { Course, Lesson } from "@/lib/types";
+import { commonText, learnText, studentText } from "@/lib/text";
 
 export default function LearnPage() {
   const { id } = useParams<{ id: string }>();
@@ -41,7 +42,9 @@ export default function LearnPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : "Could not load lessons");
+          setError(
+            err instanceof ApiError ? err.message : learnText.fallbackLoadError,
+          );
         }
       });
 
@@ -65,13 +68,13 @@ export default function LearnPage() {
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5">
           <Link
             href={`/courses/${id}`}
-            aria-label="Back to course"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-brand-50"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-muted transition hover:bg-brand-50 hover:text-brand-900"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={18} />
+            <span>{studentText.back}</span>
           </Link>
           <p className="truncate font-display font-semibold text-ink">
-            {course?.title ?? "Loading..."}
+            {course?.title ?? commonText.loading}
           </p>
         </div>
       </header>
@@ -85,7 +88,7 @@ export default function LearnPage() {
           <div className="card text-center">
             <p className="font-medium text-ink">{error}</p>
             <button onClick={retry} className="btn btn-primary mt-4">
-              Try again
+              {commonText.tryAgain}
             </button>
           </div>
         </div>
@@ -95,9 +98,7 @@ export default function LearnPage() {
         </div>
       ) : lessons.length === 0 || !lesson ? (
         <div className="mx-auto max-w-xl px-5 py-20">
-          <div className="card text-center text-muted">
-            No lessons have been added yet. Please check back soon.
-          </div>
+          <div className="card text-center text-muted">{learnText.empty}</div>
         </div>
       ) : (
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-6 lg:grid-cols-[1fr_22rem]">
@@ -118,7 +119,7 @@ export default function LearnPage() {
               {lesson.title}
             </h1>
             <p className="mt-1 text-sm text-muted">
-              Lesson {current + 1} of {lessons.length}
+              {learnText.lessonProgress(current + 1, lessons.length)}
             </p>
 
             <div className="mt-4 flex flex-wrap gap-3">
@@ -127,14 +128,14 @@ export default function LearnPage() {
                 disabled={current === 0}
                 className="btn btn-outline"
               >
-                <ChevronLeft size={18} /> Previous
+                <ChevronLeft size={18} /> {commonText.previous}
               </button>
               <button
                 onClick={() => setCurrent((n) => n + 1)}
                 disabled={current === lessons.length - 1}
                 className="btn btn-primary"
               >
-                Next lesson <ChevronRight size={18} />
+                {learnText.nextLesson} <ChevronRight size={18} />
               </button>
               {lesson.pdfLink && (
                 <a
@@ -143,7 +144,7 @@ export default function LearnPage() {
                   rel="noopener noreferrer"
                   className="btn btn-outline"
                 >
-                  Open notes
+                  {learnText.openNotes}
                 </a>
               )}
             </div>
@@ -151,7 +152,7 @@ export default function LearnPage() {
 
           {/* Playlist */}
           <aside>
-            <h2 className="mb-3 font-semibold text-ink">Course lessons</h2>
+            <h2 className="mb-3 font-semibold text-ink">{learnText.playlistTitle}</h2>
             <div className="space-y-2 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-1">
               {lessons.map((item, index) => (
                 <button

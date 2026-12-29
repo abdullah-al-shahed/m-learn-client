@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import type { SiteSettings } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/siteDefaults";
-import { fetchHomeContent } from "@/lib/content";
+import { fetchHomeContent, mergeSettings } from "@/lib/content";
+
+const FALLBACK_SETTINGS = mergeSettings(DEFAULT_SETTINGS);
 
 let cachedSettings: SiteSettings | null = null;
 let inFlight: Promise<SiteSettings> | null = null;
@@ -16,7 +18,7 @@ function loadSettings(): Promise<SiteSettings> {
         cachedSettings = content.settings;
         return content.settings;
       })
-      .catch(() => DEFAULT_SETTINGS)
+      .catch(() => FALLBACK_SETTINGS)
       .finally(() => {
         inFlight = null;
       });
@@ -25,7 +27,7 @@ function loadSettings(): Promise<SiteSettings> {
 }
 
 export function useSiteSettings(): SiteSettings {
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<SiteSettings>(FALLBACK_SETTINGS);
 
   useEffect(() => {
     let cancelled = false;

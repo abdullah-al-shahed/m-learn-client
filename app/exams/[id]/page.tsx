@@ -16,6 +16,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { examCourseLabel, formatDateTime } from "@/lib/format";
 import type { Exam, ExamQuestion } from "@/lib/types";
+import { commonText, examRunText, studentText } from "@/lib/text";
 
 type StartResponse = {
   attempt: {
@@ -45,10 +46,10 @@ function formatClock(total: number): string {
 }
 
 const SAVE_LABEL: Record<SaveState, { text: string; dot: string }> = {
-  saved: { text: "Saved", dot: "bg-success" },
-  pending: { text: "Unsaved changes", dot: "bg-accent-500" },
-  saving: { text: "Saving...", dot: "bg-accent-500" },
-  offline: { text: "Not saved, will retry", dot: "bg-danger" },
+  saved: { text: examRunText.saveSaved, dot: "bg-success" },
+  pending: { text: examRunText.savePending, dot: "bg-accent-500" },
+  saving: { text: examRunText.saveSaving, dot: "bg-accent-500" },
+  offline: { text: examRunText.saveOffline, dot: "bg-danger" },
 };
 
 export default function TakeExamPage() {
@@ -103,7 +104,7 @@ export default function TakeExamPage() {
         if (cancelled) return;
         const found = data.exams.find((item) => item._id === id);
         if (!found) {
-          setError("This exam was not found.");
+          setError(examRunText.notFound);
           setPhase("error");
           return;
         }
@@ -113,7 +114,7 @@ export default function TakeExamPage() {
       .catch((err) => {
         if (cancelled) return;
         setError(
-          err instanceof ApiError ? err.message : "Could not load the exam",
+          err instanceof ApiError ? err.message : examRunText.fallbackLoadError,
         );
         setPhase("error");
       });
@@ -168,7 +169,7 @@ export default function TakeExamPage() {
       setPhase("running");
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Could not start the exam",
+        err instanceof ApiError ? err.message : examRunText.fallbackStartError,
       );
       setPhase("error");
     } finally {
@@ -241,9 +242,7 @@ export default function TakeExamPage() {
         const saved = await saveNow();
         // A manual submit must not lose answers. At time-up we submit regardless.
         if (!saved && !auto) {
-          setSubmitError(
-            "We couldn't save your latest answers. Check your internet and try again.",
-          );
+          setSubmitError(examRunText.saveFailed);
           return;
         }
 
@@ -260,7 +259,7 @@ export default function TakeExamPage() {
         setSubmitError(
           err instanceof ApiError
             ? err.message
-            : "Could not submit. Please try again.",
+            : examRunText.fallbackSubmitError,
         );
       } finally {
         submittingRef.current = false;
@@ -329,10 +328,10 @@ export default function TakeExamPage() {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
         <div className="card w-full text-center">
-          <p className="font-semibold text-ink">We can&apos;t open this exam</p>
+          <p className="font-semibold text-ink">{examRunText.cannotOpen}</p>
           <p className="mt-2 text-sm text-muted">{error}</p>
           <Link href="/exams" className="btn btn-primary mt-5">
-            Back to exams
+            {examRunText.backToExams}
           </Link>
         </div>
       </div>
@@ -344,13 +343,12 @@ export default function TakeExamPage() {
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
         <div className="card animate-fade-up w-full text-center">
           <CheckCircle2 size={56} className="mx-auto text-success" />
-          <h1 className="mt-4 text-2xl font-bold text-ink">Exam submitted</h1>
-          <p className="mt-2 text-muted">
-            Your answers have been received. Results will be available after the
-            exam closes.
-          </p>
+          <h1 className="mt-4 text-2xl font-bold text-ink">
+            {examRunText.submittedTitle}
+          </h1>
+          <p className="mt-2 text-muted">{examRunText.submittedBody}</p>
           <Link href="/exams" className="btn btn-primary mt-6 w-full">
-            Back to exams
+            {examRunText.backToExams}
           </Link>
         </div>
       </div>
@@ -362,9 +360,9 @@ export default function TakeExamPage() {
       <div className="mx-auto min-h-screen max-w-xl px-4 py-8">
         <Link
           href="/exams"
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"
+          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
         >
-          <ArrowLeft size={16} /> All exams
+          <ArrowLeft size={16} /> {studentText.back}
         </Link>
 
         <div className="card animate-fade-up mt-4 space-y-6">
@@ -375,19 +373,19 @@ export default function TakeExamPage() {
 
           <dl className="grid grid-cols-2 gap-4 rounded-xl bg-brand-50 p-4 text-sm">
             <div>
-              <dt className="text-muted">Duration</dt>
+              <dt className="text-muted">{commonText.duration}</dt>
               <dd className="text-lg font-semibold text-brand-800">
-                {exam.durationMin} min
+                {commonText.minutes(exam.durationMin)}
               </dd>
             </div>
             <div>
-              <dt className="text-muted">Total marks</dt>
+              <dt className="text-muted">{commonText.totalMarks}</dt>
               <dd className="text-lg font-semibold text-brand-800">
                 {exam.totalMarks}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-muted">Closes at</dt>
+              <dt className="text-muted">{examRunText.closesAt}</dt>
               <dd className="font-medium text-ink">
                 {formatDateTime(exam.endAt)}
               </dd>
@@ -395,10 +393,9 @@ export default function TakeExamPage() {
           </dl>
 
           <ul className="list-disc space-y-2 pl-5 text-sm text-muted">
-            <li>The timer starts the moment you press Start.</li>
-            <li>Your answers are saved automatically while you work.</li>
-            <li>When time runs out, your exam is submitted automatically.</li>
-            <li>Keep your internet connection on until you submit.</li>
+            {examRunText.introTips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
           </ul>
 
           <button
@@ -408,11 +405,11 @@ export default function TakeExamPage() {
           >
             {starting ? (
               <>
-                <Spinner /> Starting...
+                <Spinner /> {examRunText.starting}
               </>
             ) : (
               <>
-                <Play size={18} /> Start exam
+                <Play size={18} /> {commonText.startExam}
               </>
             )}
           </button>
@@ -428,7 +425,7 @@ export default function TakeExamPage() {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
         <div className="card w-full text-center text-muted">
-          This exam has no questions.
+          {examRunText.noQuestions}
         </div>
       </div>
     );
@@ -452,8 +449,7 @@ export default function TakeExamPage() {
               {exam?.title}
             </p>
             <p className="text-xs text-muted">
-              Question {current + 1} of {questions.length} · {answeredCount}{" "}
-              answered
+              {examRunText.progress(current + 1, questions.length, answeredCount)}
             </p>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
               <span className={`h-1.5 w-1.5 rounded-full ${save.dot}`} />
@@ -467,7 +463,7 @@ export default function TakeExamPage() {
                 ? "animate-pulse bg-red-50 text-danger"
                 : "bg-brand-50 text-brand-800"
             }`}
-            aria-label="Time left"
+            aria-label={examRunText.timeLeft}
           >
             <Clock size={18} />
             {remaining === null ? "--:--" : formatClock(remaining)}
@@ -491,7 +487,7 @@ export default function TakeExamPage() {
               <button
                 key={q._id}
                 onClick={() => setCurrent(index)}
-                aria-label={`Go to question ${index + 1}`}
+                aria-label={examRunText.goToQuestion(index + 1)}
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition ${
                   active
                     ? "bg-brand-800 text-white ring-2 ring-accent-400"
@@ -512,7 +508,7 @@ export default function TakeExamPage() {
               {question.text}
             </p>
             <span className="shrink-0 rounded-full bg-accent-400/20 px-2.5 py-1 text-xs font-semibold text-ink">
-              {question.marks} {question.marks === 1 ? "mark" : "marks"}
+              {examRunText.marks(question.marks)}
             </span>
           </div>
 
@@ -572,7 +568,7 @@ export default function TakeExamPage() {
               rows={6}
               value={answers[question._id] ?? ""}
               onChange={(e) => setAnswer(question._id, e.target.value)}
-              placeholder="Write your answer here"
+              placeholder={examRunText.writeAnswerPlaceholder}
               className="input resize-none"
             />
           )}
@@ -587,7 +583,7 @@ export default function TakeExamPage() {
             disabled={current === 0}
             className="btn btn-outline"
           >
-            <ChevronLeft size={18} /> Previous
+            <ChevronLeft size={18} /> {commonText.previous}
           </button>
 
           {isLast ? (
@@ -598,14 +594,14 @@ export default function TakeExamPage() {
               }}
               className="btn btn-accent"
             >
-              Submit exam
+              {examRunText.submitExam}
             </button>
           ) : (
             <button
               onClick={() => setCurrent((n) => n + 1)}
               className="btn btn-primary"
             >
-              Next <ChevronRight size={18} />
+              {examRunText.next} <ChevronRight size={18} />
             </button>
           )}
         </div>
@@ -616,15 +612,17 @@ export default function TakeExamPage() {
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
           <div className="card animate-fade-up w-full max-w-sm space-y-4">
             <h2 className="text-lg font-semibold text-ink">
-              Submit your exam?
+              {examRunText.confirmTitle}
             </h2>
             <p className="text-sm text-muted">
-              You answered <strong className="text-ink">{answeredCount}</strong>{" "}
-              of <strong className="text-ink">{questions.length}</strong>{" "}
-              questions.
+              {examRunText.confirmYouAnswered}{" "}
+              <strong className="text-ink">{answeredCount}</strong>{" "}
+              {examRunText.confirmOf}{" "}
+              <strong className="text-ink">{questions.length}</strong>{" "}
+              {examRunText.confirmQuestions}
               {answeredCount < questions.length &&
-                " Unanswered questions get zero marks."}{" "}
-              You can&apos;t change answers after submitting.
+                examRunText.confirmUnanswered}{" "}
+              {examRunText.confirmNoChanges}
             </p>
 
             {submitError && (
@@ -642,14 +640,14 @@ export default function TakeExamPage() {
                 disabled={submitting}
                 className="btn btn-outline flex-1"
               >
-                Keep working
+                {examRunText.keepWorking}
               </button>
               <button
                 onClick={() => submitExam(false)}
                 disabled={submitting}
                 className="btn btn-primary flex-1"
               >
-                {submitting ? <Spinner /> : "Submit"}
+                {submitting ? <Spinner /> : commonText.submit}
               </button>
             </div>
           </div>
@@ -661,11 +659,11 @@ export default function TakeExamPage() {
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
           <div className="card w-full max-w-sm space-y-3 text-center">
             <Spinner />
-            <p className="font-semibold text-ink">
-              Time&apos;s up. Submitting your exam...
-            </p>
+            <p className="font-semibold text-ink">{examRunText.timeUp}</p>
             {submitError && (
-              <p className="text-sm text-danger">{submitError} Retrying...</p>
+              <p className="text-sm text-danger">
+                {submitError} {examRunText.retrying}
+              </p>
             )}
           </div>
         </div>
