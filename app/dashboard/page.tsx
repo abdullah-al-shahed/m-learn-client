@@ -3,112 +3,85 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, ClipboardList, LogOut, Trophy } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  ChevronRight,
+  ClipboardCheck,
+  FileText,
+  HelpCircle,
+  Sparkles,
+  Trophy,
+  UserRound,
+} from "lucide-react";
+import Avatar from "@/components/Avatar";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
-import type { ResultSummary } from "@/lib/types";
+import type { StudentSummary } from "@/lib/types";
+import { studentText } from "@/lib/text";
 
-function ResultCard({ result }: { result: ResultSummary }) {
-  const showPassBadge =
-    result.passed !== null && result.exam !== null && result.exam.passMarks > 0;
+type Tile = {
+  href: string;
+  title: string;
+  hint: string;
+  icon: typeof BookOpen;
+  tint: string;
+  iconColor: string;
+  badge?: string | null;
+  disabled?: boolean;
+};
 
+function SummarySkeleton() {
   return (
-    <Link
-      href={`/results/${result.attemptId}`}
-      className="card flex items-center justify-between gap-4 transition hover:shadow-md"
-    >
-      <div className="min-w-0">
-        <h3 className="truncate font-semibold text-ink">
-          {result.exam?.title ?? "Removed exam"}
-        </h3>
-        <p className="mt-0.5 text-sm text-muted">
-          Submitted {formatDateTime(result.submittedAt)}
-        </p>
+    <div className="space-y-6 animate-pulse">
+      <div className="h-28 rounded-3xl bg-slate-200" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-32 rounded-2xl bg-slate-200" />
+        ))}
       </div>
-
-      <div className="shrink-0 text-right">
-        {result.needsReview ? (
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-            Awaiting marking
-          </span>
-        ) : (
-          <>
-            <p className="text-xl font-bold text-brand-800">
-              {result.score}
-              <span className="text-sm font-medium text-muted">
-                {" "}
-                / {result.totalMarks}
-              </span>
-            </p>
-            {showPassBadge && (
-              <span
-                className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  result.passed
-                    ? "bg-green-100 text-success"
-                    : "bg-red-100 text-danger"
-                }`}
-              >
-                {result.passed ? "Passed" : "Not passed"}
-              </span>
-            )}
-          </>
-        )}
-      </div>
-    </Link>
+    </div>
   );
 }
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, loading: authLoading, signOut } = useAuth();
-
-  const [results, setResults] = useState<ResultSummary[] | null>(null);
+  const { user, loading } = useAuth();
+  const [summary, setSummary] = useState<StudentSummary | null>(null);
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    if (!authLoading && !user) router.replace("/sign-in");
-  }, [authLoading, user, router]);
+    if (!loading && !user) router.replace("/sign-in?next=%2Fdashboard");
+  }, [loading, user, router]);
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (loading || !user) return;
     let cancelled = false;
-
-    api<{ results: ResultSummary[] }>("/api/attempts/my")
+    api<StudentSummary>("/api/student/summary")
       .then((data) => {
-        if (!cancelled) setResults(data.results);
+        if (!cancelled) setSummary(data);
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Could not load your results",
-          );
+          setError(err instanceof ApiError ? err.message : studentText.loadError);
         }
       });
-
     return () => {
       cancelled = true;
     };
-  }, [authLoading, user, retryKey]);
+  }, [loading, user, retryKey]);
 
   function retry() {
     setError("");
-    setResults(null);
+    setSummary(null);
     setRetryKey((n) => n + 1);
   }
 
-  function handleSignOut() {
-    signOut();
-    router.push("/");
-  }
-
-  if (authLoading || !user) {
+  if (loading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner />
@@ -116,80 +89,190 @@ export default function DashboardPage() {
     );
   }
 
+  const firstName = user.name.trim().split(/\s+/)[0] || user.name;
+  const tiles: Tile[] = [
+    {
+      href: "/courses",
+      title: studentText.tiles.courses.title,
+      hint: studentText.tiles.courses.hint,
+      icon: BookOpen,
+      tint: "bg-sky-50",
+      iconColor: "text-sky-700",
+      badge: summary ? String(summary.courses) : null,
+    },
+    {
+      href: "/exams",
+      title: studentText.tiles.exams.title,
+      hint: studentText.tiles.exams.hint,
+      icon: ClipboardCheck,
+      tint: "bg-emerald-50",
+      iconColor: "text-emerald-700",
+      badge: summary && summary.liveExams > 0 ? studentText.liveCount(summary.liveExams) : null,
+    },
+    {
+      href: "/dashboard/results",
+      title: studentText.tiles.results.title,
+      hint: studentText.tiles.results.hint,
+      icon: Trophy,
+      tint: "bg-amber-50",
+      iconColor: "text-amber-700",
+      badge: summary ? String(summary.completedExams) : null,
+    },
+    {
+      href: "/notices",
+      title: studentText.tiles.notices.title,
+      hint: studentText.tiles.notices.hint,
+      icon: Bell,
+      tint: "bg-rose-50",
+      iconColor: "text-rose-700",
+      badge: summary && summary.newNotices > 0 ? String(summary.newNotices) : null,
+    },
+    {
+      href: "/guide",
+      title: studentText.tiles.guide.title,
+      hint: studentText.tiles.guide.hint,
+      icon: HelpCircle,
+      tint: "bg-violet-50",
+      iconColor: "text-violet-700",
+    },
+    {
+      href: "/profile",
+      title: studentText.tiles.profile.title,
+      hint: studentText.tiles.profile.hint,
+      icon: UserRound,
+      tint: "bg-brand-50",
+      iconColor: "text-brand-700",
+    },
+    {
+      href: "#",
+      title: studentText.tiles.resources.title,
+      hint: studentText.tiles.resources.hint,
+      icon: FileText,
+      tint: "bg-slate-50",
+      iconColor: "text-slate-500",
+      disabled: true,
+    },
+    {
+      href: "#",
+      title: studentText.tiles.written.title,
+      hint: studentText.tiles.written.hint,
+      icon: Sparkles,
+      tint: "bg-slate-50",
+      iconColor: "text-slate-500",
+      disabled: true,
+    },
+  ];
+
   return (
     <>
       <Navbar />
-      <main className="mx-auto min-h-[70vh] max-w-3xl px-4 py-10">
-        {/* Welcome */}
-        <div className="animate-fade-up rounded-2xl bg-gradient-to-br from-brand-800 to-brand-600 p-6 text-white">
-          <p className="text-sm text-brand-100">Welcome back</p>
-          <h1 className="mt-1 text-2xl font-bold">{user.name}</h1>
-          {user.studentId && (
-            <p className="mt-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
-              Student ID: {user.studentId}
-            </p>
-          )}
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/exams" className="btn btn-accent">
-              <ClipboardList size={18} /> Go to exams
-            </Link>
-            <Link
-              href="/"
-              className="btn border border-white/30 bg-white/10 text-white hover:bg-white/20"
-            >
-              <BookOpen size={18} /> Browse courses
-            </Link>
-          </div>
-        </div>
-
-        {/* Results */}
-        <div className="mt-10">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
-            <Trophy size={20} className="text-accent-500" /> My results
-          </h2>
-
-          <div className="mt-4 space-y-3">
-            {error ? (
-              <div className="card text-center">
-                <p className="font-medium text-ink">
-                  We couldn&apos;t load your results
-                </p>
-                <p className="mt-1 text-sm text-muted">{error}</p>
-                <button onClick={retry} className="btn btn-primary mt-4">
-                  Try again
-                </button>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8">
+        <section className="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-sm sm:p-7">
+          <div className="flex items-center gap-4">
+            <Avatar name={user.name} avatar={user.avatar} size="lg" className="ring-4 ring-white/20" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-blue-100">{studentText.greeting(firstName)}</p>
+              <h1 className="mt-1 truncate text-2xl font-bold sm:text-3xl">{user.name}</h1>
+              <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-blue-50">
+                <span className="text-blue-100">{studentText.studentId}:</span>
+                <span className="font-semibold tracking-wide text-white">
+                  {user.studentId || "—"}
+                </span>
               </div>
-            ) : results === null ? (
-              [0, 1].map((i) => (
-                <div key={i} className="card space-y-3">
-                  <div className="h-5 w-1/2 animate-pulse rounded bg-slate-200" />
-                  <div className="h-4 w-1/3 animate-pulse rounded bg-slate-200" />
+            </div>
+          </div>
+        </section>
+
+        {error ? (
+          <div className="card mt-6 text-center">
+            <p className="font-medium text-ink">{studentText.loadError}</p>
+            <p className="mt-1 text-sm text-muted">{error}</p>
+            <button onClick={retry} className="btn btn-primary mt-4">
+              {studentText.retry}
+            </button>
+          </div>
+        ) : !summary ? (
+          <div className="mt-6">
+            <SummarySkeleton />
+          </div>
+        ) : (
+          <div className="mt-6 space-y-6">
+            {summary.latestNotice && (
+              <Link
+                href="/notices"
+                className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-left transition hover:bg-amber-100/70"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                  <Bell size={20} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-semibold text-ink">{summary.latestNotice.title}</p>
+                    {summary.latestNotice.important && (
+                      <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-danger">
+                        {studentText.important}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">{studentText.tiles.notices.hint}</p>
                 </div>
-              ))
-            ) : results.length === 0 ? (
-              <div className="card text-center text-muted">
-                You haven&apos;t taken any exam yet.{" "}
-                <Link
-                  href="/exams"
-                  className="font-medium text-brand-600 hover:underline"
-                >
-                  See upcoming exams
-                </Link>
-              </div>
-            ) : (
-              results.map((result) => (
-                <ResultCard key={result.attemptId} result={result} />
-              ))
+                <ChevronRight size={18} className="shrink-0 text-muted" />
+              </Link>
             )}
-          </div>
-        </div>
 
-        <button
-          onClick={handleSignOut}
-          className="mt-10 inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-danger"
-        >
-          <LogOut size={16} /> Sign out
-        </button>
+            <section>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {tiles.map((tile) => {
+                  const Icon = tile.icon;
+                  const content = (
+                    <>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tile.tint} ${tile.iconColor}`}>
+                          <Icon size={22} />
+                        </span>
+                        {tile.disabled ? (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                            {studentText.soon}
+                          </span>
+                        ) : tile.badge ? (
+                          <span className="rounded-full bg-brand-900 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {tile.badge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-4">
+                        <h2 className="text-base font-bold text-ink">{tile.title}</h2>
+                        <p className="mt-1 text-xs leading-relaxed text-muted">{tile.hint}</p>
+                      </div>
+                    </>
+                  );
+
+                  if (tile.disabled) {
+                    return (
+                      <div
+                        key={tile.title}
+                        className="card flex min-h-[136px] flex-col justify-between border-slate-200/80 bg-slate-50/70 p-4 opacity-80"
+                        aria-disabled="true"
+                      >
+                        {content}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={tile.href + tile.title}
+                      href={tile.href}
+                      className="card flex min-h-[136px] flex-col justify-between p-4 transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+                    >
+                      {content}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
       </main>
       <Footer />
     </>

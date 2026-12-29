@@ -10,6 +10,7 @@ type AuthContextValue = {
   signIn: (identifier: string, password: string) => Promise<User>;
   signUp: (data: SignUpData) => Promise<User>;
   signOut: () => void;
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -75,8 +76,14 @@ export default function AuthProvider({
     setUser(null);
   }
 
+  function updateUser(nextUser: User) {
+    setUser(nextUser);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{ user, loading, signIn, signUp, signOut, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

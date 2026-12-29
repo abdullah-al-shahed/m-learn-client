@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Poppins } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
+import MobilePagePadding from "@/components/MobilePagePadding";
+import StudentBottomNav from "@/components/StudentBottomNav";
 import { Toaster } from "sonner";
 import VisitTracker from "@/components/VisitTracker";
 
@@ -40,7 +42,10 @@ export default function RootLayout({
     <html lang="bn" className={`${hindSiliguri.variable} ${poppins.variable}`}>
       <body className="min-h-screen">
         <VisitTracker />
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <MobilePagePadding>{children}</MobilePagePadding>
+          <StudentBottomNav />
+        </AuthProvider>
         <Toaster richColors position="top-center" />
       </body>
     </html>

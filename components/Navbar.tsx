@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GraduationCap, Menu, X } from "lucide-react";
+import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/AuthProvider";
 import { homeFor } from "@/lib/routes";
-import { text } from "@/lib/text";
+import { studentText, text } from "@/lib/text";
 import { useSiteSettings } from "@/lib/useSiteSettings";
 
 const navLinks = [
@@ -88,9 +89,21 @@ export default function Navbar() {
             {loading ? (
               <div className="h-11 w-24 animate-pulse rounded-xl bg-slate-200" />
             ) : user ? (
-              <Link href={homeFor(user.role)} className="btn btn-primary">
-                {text.nav.dashboard}
-              </Link>
+              user.role === "admin" ? (
+                <Link href={homeFor(user.role)} className="btn btn-primary">
+                  {text.nav.dashboard}
+                </Link>
+              ) : (
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-3 transition hover:border-brand-200 hover:bg-brand-50"
+                >
+                  <Avatar name={user.name} avatar={user.avatar} size="sm" />
+                  <span className="max-w-28 truncate text-sm font-semibold text-brand-900">
+                    {user.name.split(" ")[0] || user.name}
+                  </span>
+                </Link>
+              )
             ) : (
               <>
                 <Link href="/sign-in" className="btn btn-outline">
@@ -103,16 +116,23 @@ export default function Navbar() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label={text.nav.menu}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-brand-900 transition hover:bg-brand-50 md:hidden"
-          >
-            <Menu size={22} />
-          </button>
+          <div className="flex items-center gap-2 md:hidden">
+            {!loading && user && user.role !== "admin" && (
+              <Link href="/profile" aria-label={studentText.profile.title} className="rounded-full">
+                <Avatar name={user.name} avatar={user.avatar} size="sm" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label={text.nav.menu}
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-brand-900 transition hover:bg-brand-50 md:hidden"
+            >
+              <Menu size={22} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -172,13 +192,27 @@ export default function Navbar() {
               {loading ? (
                 <div className="h-11 w-full animate-pulse rounded-xl bg-slate-200" />
               ) : user ? (
-                <Link
-                  href={homeFor(user.role)}
-                  onClick={() => setOpen(false)}
-                  className="btn btn-primary w-full"
-                >
-                  {text.nav.dashboard}
-                </Link>
+                user.role === "admin" ? (
+                  <Link
+                    href={homeFor(user.role)}
+                    onClick={() => setOpen(false)}
+                    className="btn btn-primary w-full"
+                  >
+                    {text.nav.dashboard}
+                  </Link>
+                ) : (
+                  <Link
+                    href="/profile"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-white px-3 py-3"
+                  >
+                    <Avatar name={user.name} avatar={user.avatar} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-brand-900">{user.name}</p>
+                      <p className="text-xs text-muted">{studentText.profile.title}</p>
+                    </div>
+                  </Link>
+                )
               ) : (
                 <div className="grid gap-2">
                   <Link

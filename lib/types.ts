@@ -7,6 +7,8 @@ export type User = {
   phone: string;
   role: Role;
   studentId?: string;
+  guardianPhone?: string;
+  avatar?: string;
 };
 
 export type SignUpData = {
@@ -217,4 +219,13 @@ export type SiteSettings = {
     facebook: string;
     youtube: string;
   };
+};
+
+export type StudentSummary = {
+  liveExams: number;
+  upcomingExams: number;
+  completedExams: number;
+  courses: number;
+  newNotices: number;
+  latestNotice: { id: string; title: string; important: boolean; createdAt: string } | null;
 };

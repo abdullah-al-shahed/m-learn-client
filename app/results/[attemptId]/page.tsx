@@ -11,6 +11,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ResultDetail, ResultQuestion } from "@/lib/types";
+import { studentText } from "@/lib/text";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -180,10 +181,10 @@ export default function ResultPage() {
       <Navbar />
       <main className="mx-auto min-h-[70vh] max-w-2xl px-4 py-8">
         <Link
-          href="/dashboard"
+          href="/dashboard/results"
           className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"
         >
-          <ArrowLeft size={16} /> My results
+          <ArrowLeft size={16} /> {studentText.results.title}
         </Link>
 
         {error ? (

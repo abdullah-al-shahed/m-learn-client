@@ -22,6 +22,15 @@ function nowMs(): number {
   return Date.now();
 }
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function isNewNoticeAt(iso: string, now: number): boolean {
+  if (!now) return false;
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return false;
+  return now - then <= SEVEN_DAYS_MS;
+}
+
 // Friendly "last active" label, always relative to Bangladesh time for older dates
 export function timeAgo(iso: string | null): string {
   if (!iso) return "Never";
