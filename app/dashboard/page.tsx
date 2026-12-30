@@ -19,7 +19,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
+import { api, friendlyError } from "@/lib/api";
 import type { StudentSummary } from "@/lib/types";
 import { studentText } from "@/lib/text";
 
@@ -67,7 +67,7 @@ export default function DashboardPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : studentText.loadError);
+          setError(friendlyError(err, studentText.loadError));
         }
       });
     return () => {

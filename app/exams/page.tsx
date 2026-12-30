@@ -6,8 +6,8 @@ import { Clock, Play } from "lucide-react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
-import { examCourseLabel, formatDateTime } from "@/lib/format";
+import { api, friendlyError } from "@/lib/api";
+import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
 import type { Exam } from "@/lib/types";
 import { commonText, examListText } from "@/lib/text";
 
@@ -63,9 +63,7 @@ export default function ExamsPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError ? err.message : examListText.fallbackLoadError,
-          );
+          setError(friendlyError(err, examListText.fallbackLoadError));
         }
       });
 
@@ -148,13 +146,13 @@ export default function ExamsPage() {
                     <div>
                       <dt className="text-muted">{examListText.opens}</dt>
                       <dd className="font-medium text-ink">
-                        {formatDateTime(exam.startAt)}
+                        {formatDateTimeBn(exam.startAt)}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-muted">{examListText.closes}</dt>
                       <dd className="font-medium text-ink">
-                        {formatDateTime(exam.endAt)}
+                        {formatDateTimeBn(exam.endAt)}
                       </dd>
                     </div>
                     <div>

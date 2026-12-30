@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import Spinner from "@/components/Spinner";
-import { api, ApiError } from "@/lib/api";
+import { api, friendlyError } from "@/lib/api";
 import type { Course, Lesson } from "@/lib/types";
 import { commonText, learnText, studentText } from "@/lib/text";
 
@@ -42,9 +42,7 @@ export default function LearnPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError ? err.message : learnText.fallbackLoadError,
-          );
+          setError(friendlyError(err, learnText.fallbackLoadError));
         }
       });
 

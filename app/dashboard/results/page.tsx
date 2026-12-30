@@ -8,8 +8,8 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { api, friendlyError } from "@/lib/api";
+import { formatDateTimeBn } from "@/lib/format";
 import type { ResultSummary } from "@/lib/types";
 import { resultText, studentText } from "@/lib/text";
 
@@ -27,7 +27,7 @@ function ResultCard({ result }: { result: ResultSummary }) {
           {result.exam?.title ?? "—"}
         </h3>
         <p className="mt-0.5 text-sm text-muted">
-          {formatDateTime(result.submittedAt)}
+          {formatDateTimeBn(result.submittedAt)}
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default function ResultsPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : studentText.loadError);
+          setError(friendlyError(err, studentText.loadError));
         }
       });
     return () => {

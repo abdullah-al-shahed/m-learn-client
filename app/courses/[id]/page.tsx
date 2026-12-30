@@ -7,7 +7,7 @@ import { ArrowLeft, Lock, Play } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
+import { api, friendlyError } from "@/lib/api";
 import { formatFee } from "@/lib/format";
 import type { Course, Lesson } from "@/lib/types";
 import { commonText, courseText, studentText } from "@/lib/text";
@@ -34,9 +34,7 @@ export default function CourseDetailPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError ? err.message : courseText.fallbackLoadError,
-          );
+          setError(friendlyError(err, courseText.fallbackLoadError));
         }
       });
 

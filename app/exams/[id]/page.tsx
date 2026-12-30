@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
-import { examCourseLabel, formatDateTime } from "@/lib/format";
+import { api, friendlyError } from "@/lib/api";
+import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
 import type { Exam, ExamQuestion } from "@/lib/types";
 import { commonText, examRunText, studentText } from "@/lib/text";
 
@@ -113,9 +113,7 @@ export default function TakeExamPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(
-          err instanceof ApiError ? err.message : examRunText.fallbackLoadError,
-        );
+        setError(friendlyError(err, examRunText.fallbackLoadError));
         setPhase("error");
       });
 
@@ -168,9 +166,7 @@ export default function TakeExamPage() {
       setSaveState(dirtyRef.current.size ? "pending" : "saved");
       setPhase("running");
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : examRunText.fallbackStartError,
-      );
+      setError(friendlyError(err, examRunText.fallbackStartError));
       setPhase("error");
     } finally {
       setStarting(false);
@@ -256,11 +252,7 @@ export default function TakeExamPage() {
         setConfirmOpen(false);
         setPhase("submitted");
       } catch (err) {
-        setSubmitError(
-          err instanceof ApiError
-            ? err.message
-            : examRunText.fallbackSubmitError,
-        );
+        setSubmitError(friendlyError(err, examRunText.fallbackSubmitError));
       } finally {
         submittingRef.current = false;
         setSubmitting(false);
@@ -387,7 +379,7 @@ export default function TakeExamPage() {
             <div className="col-span-2">
               <dt className="text-muted">{examRunText.closesAt}</dt>
               <dd className="font-medium text-ink">
-                {formatDateTime(exam.endAt)}
+                {formatDateTimeBn(exam.endAt)}
               </dd>
             </div>
           </dl>
@@ -615,13 +607,8 @@ export default function TakeExamPage() {
               {examRunText.confirmTitle}
             </h2>
             <p className="text-sm text-muted">
-              {examRunText.confirmYouAnswered}{" "}
-              <strong className="text-ink">{answeredCount}</strong>{" "}
-              {examRunText.confirmOf}{" "}
-              <strong className="text-ink">{questions.length}</strong>{" "}
-              {examRunText.confirmQuestions}
-              {answeredCount < questions.length &&
-                examRunText.confirmUnanswered}{" "}
+              {examRunText.confirmSummary(answeredCount, questions.length)}
+              {answeredCount < questions.length && examRunText.confirmUnanswered}{" "}
               {examRunText.confirmNoChanges}
             </p>
 

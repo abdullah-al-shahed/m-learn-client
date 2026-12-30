@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
+import { api, friendlyError } from "@/lib/api";
 import type { Resource, ResourceCategory } from "@/lib/types";
 import { resourceText, studentText } from "@/lib/text";
 
@@ -132,7 +132,7 @@ export default function ResourcesPage() {
         setError("");
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof ApiError ? err.message : studentText.loadError);
+        setError(friendlyError(err, studentText.loadError));
       } finally {
         if (!cancelled) setFetching(false);
       }

@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import CourseCard, { CourseCardSkeleton } from "@/components/CourseCard";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
-import { api, ApiError } from "@/lib/api";
+import { api, friendlyError } from "@/lib/api";
 import type { Course } from "@/lib/types";
 import { courseText, text } from "@/lib/text";
 
@@ -25,9 +25,7 @@ export default function CoursesPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError ? err.message : courseText.fallbackListLoadError,
-          );
+          setError(friendlyError(err, courseText.fallbackListLoadError));
         }
       });
 

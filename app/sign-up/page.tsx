@@ -8,7 +8,7 @@ import Field from "@/components/Field";
 import PasswordInput from "@/components/PasswordInput";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { ApiError } from "@/lib/api";
+import { friendlyError } from "@/lib/api";
 import { homeFor } from "@/lib/routes";
 import { authText, commonText } from "@/lib/text";
 
@@ -40,7 +40,7 @@ export default function SignUpPage() {
       });
       router.replace(homeFor(created.role));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : commonText.somethingWentWrong);
+      setError(friendlyError(err, commonText.somethingWentWrong));
       setSubmitting(false);
     }
   }

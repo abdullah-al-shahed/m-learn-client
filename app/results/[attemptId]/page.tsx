@@ -8,8 +8,8 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { api, friendlyError } from "@/lib/api";
+import { formatDateTimeBn } from "@/lib/format";
 import type { ResultDetail, ResultQuestion } from "@/lib/types";
 import { commonText, resultText, studentText } from "@/lib/text";
 
@@ -150,9 +150,7 @@ export default function ResultPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiError ? err.message : resultText.fallbackLoadError,
-          );
+          setError(friendlyError(err, resultText.fallbackLoadError));
         }
       });
 
@@ -236,7 +234,7 @@ export default function ResultPage() {
               )}
 
               <p className="mt-4 text-xs text-brand-100">
-                {resultText.submittedAt(formatDateTime(result.submittedAt))}
+                {resultText.submittedAt(formatDateTimeBn(result.submittedAt))}
               </p>
             </div>
 

@@ -7,8 +7,8 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
-import { formatDateTime, isNewNoticeAt } from "@/lib/format";
+import { api, friendlyError } from "@/lib/api";
+import { formatDateTimeBn, isNewNoticeAt } from "@/lib/format";
 import type { Notice } from "@/lib/types";
 import { studentText } from "@/lib/text";
 
@@ -51,7 +51,7 @@ function NoticeCard({
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-muted">{formatDateTime(notice.createdAt)}</p>
+          <p className="mt-1 text-xs text-muted">{formatDateTimeBn(notice.createdAt)}</p>
           <div className="mt-3 text-sm leading-relaxed text-slate-700">
             <p className={open || !long ? "whitespace-pre-line" : "line-clamp-3 whitespace-pre-line"}>
               {notice.body}
@@ -97,7 +97,7 @@ export default function NoticesPage() {
         if (!cancelled) setNotices(data.notices);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : studentText.loadError);
+        if (!cancelled) setError(friendlyError(err, studentText.loadError));
       });
     return () => {
       cancelled = true;

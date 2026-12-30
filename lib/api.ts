@@ -1,4 +1,4 @@
-import { commonText } from "@/lib/text";
+import { commonText, serverMessages } from "@/lib/text";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "mla_token";
@@ -13,6 +13,15 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+export function friendlyError(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    const translated = serverMessages[err.message];
+    if (translated) return translated;
+    return fallback;
+  }
+  return fallback;
 }
 
 // The login token lives in the browser

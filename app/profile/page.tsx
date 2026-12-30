@@ -11,7 +11,7 @@ import Navbar from "@/components/Navbar";
 import PasswordInput from "@/components/PasswordInput";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError } from "@/lib/api";
+import { api, friendlyError } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { studentText } from "@/lib/text";
 import { toast } from "sonner";
@@ -60,7 +60,7 @@ export default function ProfilePage() {
       updateUser(data.user);
       toast.success(studentText.profile.saved);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : studentText.loadError);
+      toast.error(friendlyError(err, studentText.loadError));
     } finally {
       setSaving(false);
     }
@@ -83,7 +83,7 @@ export default function ProfilePage() {
       setConfirmPassword("");
       toast.success(studentText.profile.passwordChanged);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : studentText.loadError);
+      toast.error(friendlyError(err, studentText.loadError));
     } finally {
       setChanging(false);
     }
