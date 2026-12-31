@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import SiteLogo from "@/components/SiteLogo";
 import { useAuth } from "@/components/AuthProvider";
+import { useStudentSidebar } from "@/components/StudentSidebarContext";
 import { homeFor } from "@/lib/routes";
 import { studentText, text } from "@/lib/text";
 import { useSiteSettings } from "@/lib/useSiteSettings";
@@ -28,6 +29,7 @@ function isRouteActive(pathname: string, href: string) {
 
 export default function Navbar() {
   const { user, loading } = useAuth();
+  const sidebar = useStudentSidebar();
   const pathname = usePathname();
   const settings = useSiteSettings();
   const [open, setOpen] = useState(false);
@@ -62,7 +64,9 @@ export default function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Link
           href="/"
-          className="min-w-0 font-display text-lg font-semibold text-brand-900"
+          className={`min-w-0 font-display text-lg font-semibold text-brand-900 ${
+            sidebar?.showSidebar ? "md:hidden" : ""
+          }`}
           aria-label={siteName}
         >
           <SiteLogo

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 type ModalProps = {
@@ -24,19 +25,22 @@ export default function Modal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  return (
+  // Portal to body so ancestor transforms (e.g. animate-fade-up) cannot scope `fixed inset-0`.
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card animate-fade-up w-full ${maxWidth} max-h-[90vh] space-y-4 overflow-y-auto`}
+        className={`card animate-fade-up my-auto flex w-full ${maxWidth} max-h-[90vh] flex-col overflow-hidden p-0`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold text-ink">{title}</h2>
           <button
             type="button"
@@ -47,8 +51,9 @@ export default function Modal({
             <X size={20} />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

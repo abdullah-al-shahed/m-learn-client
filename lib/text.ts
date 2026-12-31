@@ -224,11 +224,23 @@ export const guideSections = [
 ];
 
 export const sidebarText = {
+  panel: "শিক্ষার্থী প্যানেল",
   dashboard: "ড্যাশবোর্ড",
   collapse: "ছোট করো",
   expand: "বড় করো",
   logout: "লগ আউট",
   menu: "মেনু",
+};
+
+export const dashboardText = {
+  examCardTitle: "পরীক্ষা",
+  noExam: "এখন কোনো পরীক্ষা নেই। নোটিশ দেখে নাও।",
+  startNow: "শুরু করো",
+  seeExams: "সব পরীক্ষা দেখো",
+  resultCardTitle: "শেষ ফলাফল",
+  noResult: "এখনো কোনো পরীক্ষা দাওনি",
+  seeResult: "ফলাফল দেখো",
+  seeAllResults: "সব ফলাফল",
 };
 
 export const resourceText = {

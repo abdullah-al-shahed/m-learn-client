@@ -159,11 +159,13 @@ function ResourceForm({
         />
       </Field>
 
-      <Toggle
-        label="Published (visible to students)"
-        checked={form.isPublished}
-        onChange={(isPublished) => setForm({ ...form, isPublished })}
-      />
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        <Toggle
+          label="Published (visible to students)"
+          checked={form.isPublished}
+          onChange={(isPublished) => setForm({ ...form, isPublished })}
+        />
+      </div>
 
       {(localError || error) && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">

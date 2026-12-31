@@ -121,11 +121,13 @@ function ReviewForm({
         onChange={(rating) => setForm({ ...form, rating })}
       />
 
-      <Toggle
-        label="Visible on the website"
-        checked={form.isVisible}
-        onChange={(isVisible) => setForm({ ...form, isVisible })}
-      />
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+        <Toggle
+          label="Visible on the website"
+          checked={form.isVisible}
+          onChange={(isVisible) => setForm({ ...form, isVisible })}
+        />
+      </div>
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">

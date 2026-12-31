@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import StudentSidebar from "@/components/StudentSidebar";
+import { StudentSidebarProvider } from "@/components/StudentSidebarContext";
 import { useAuth } from "@/components/AuthProvider";
 import { isStudentAreaPath } from "@/lib/studentRoutes";
 
@@ -20,13 +21,9 @@ export default function StudentShell({ children }: { children: ReactNode }) {
   const bottomPad = showBottomPad ? "pb-24 md:pb-0" : "";
 
   return (
-    <>
-      <StudentSidebar
-        visible={showSidebar}
-        collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((v) => !v)}
-      />
+    <StudentSidebarProvider value={{ showSidebar, collapsed, setCollapsed }}>
+      <StudentSidebar />
       <div className={`${bottomPad} ${leftPad}`.trim()}>{children}</div>
-    </>
+    </StudentSidebarProvider>
   );
 }

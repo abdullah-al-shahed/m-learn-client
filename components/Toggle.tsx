@@ -14,7 +14,7 @@ export default function Toggle({
   disabled = false,
 }: ToggleProps) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-3">
+    <label className="inline-flex max-w-full cursor-pointer items-center gap-3">
       <button
         type="button"
         role="switch"

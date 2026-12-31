@@ -17,6 +17,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import SiteLogo from "@/components/SiteLogo";
+import { useStudentSidebar } from "@/components/StudentSidebarContext";
+import { useSiteSettings } from "@/lib/useSiteSettings";
 import { useStudentSummary } from "@/lib/useStudentSummary";
 import { sidebarText, studentText } from "@/lib/text";
 
@@ -30,16 +33,15 @@ type Item = {
   disabled?: boolean;
 };
 
-type Props = {
-  visible: boolean;
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
-};
-
-export default function StudentSidebar({ visible, collapsed, onToggleCollapsed }: Props) {
+export default function StudentSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { signOut } = useAuth();
+  const settings = useSiteSettings();
+  const sidebar = useStudentSidebar();
+  const visible = sidebar?.showSidebar ?? false;
+  const collapsed = sidebar?.collapsed ?? false;
+  const onToggleCollapsed = () => sidebar?.setCollapsed((value) => !value);
   const summary = useStudentSummary(visible);
 
   if (!visible) return null;
@@ -112,9 +114,41 @@ export default function StudentSidebar({ visible, collapsed, onToggleCollapsed }
   return (
     <aside
       aria-label={sidebarText.menu}
-      className={`hidden md:fixed md:inset-y-0 md:left-0 md:top-16 md:z-30 md:flex md:flex-col md:border-r md:border-line md:bg-white ${widthClass}`}
+      className={`hidden md:fixed md:inset-y-0 md:left-0 md:top-0 md:z-50 md:flex md:h-[100dvh] md:flex-col md:border-r md:border-line md:bg-white ${widthClass}`}
     >
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+      <Link
+        href="/dashboard"
+        title={collapsed ? settings.siteName : undefined}
+        className={`flex h-16 shrink-0 items-center border-b border-line transition hover:bg-brand-50 ${
+          collapsed ? "justify-center px-2" : "px-4"
+        }`}
+      >
+        {collapsed ? (
+          <SiteLogo
+            name=""
+            logoUrl={settings.logoUrl}
+            iconClassName="shrink-0 text-brand-600"
+            imageClassName="h-9 w-auto"
+            priority
+          />
+        ) : (
+          <span className="flex min-w-0 flex-col justify-center">
+            <SiteLogo
+              name={settings.siteName}
+              logoUrl={settings.logoUrl}
+              iconClassName="shrink-0 text-brand-600"
+              imageClassName="h-9 w-auto"
+              textClassName="truncate font-display text-sm font-semibold text-brand-900"
+              priority
+            />
+            <span className="pl-[34px] text-[11px] leading-tight text-muted">
+              {sidebarText.panel}
+            </span>
+          </span>
+        )}
+      </Link>
+
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
         <div className="space-y-1">
           {items.map((item) => {
             const Icon = item.icon;
@@ -167,7 +201,7 @@ export default function StudentSidebar({ visible, collapsed, onToggleCollapsed }
         </div>
       </nav>
 
-      <div className="border-t border-line p-3 space-y-1">
+      <div className="shrink-0 space-y-1 border-t border-line p-3">
         <button
           type="button"
           onClick={handleLogout}
