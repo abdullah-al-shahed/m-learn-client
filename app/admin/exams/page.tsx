@@ -144,6 +144,8 @@ export default function AdminExamsPage() {
             const noQuestions = exam.totalMarks === 0;
             const busy = busyId === exam._id;
 
+            const isWritten = (exam.kind ?? "mcq") === "written";
+
             return (
               <div key={exam._id} className="card space-y-4">
                 <div className="flex items-start justify-between gap-3">
@@ -155,15 +157,26 @@ export default function AdminExamsPage() {
                       {examCourseLabel(exam)}
                     </p>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                      exam.isPublished
-                        ? "bg-green-100 text-success"
-                        : "bg-slate-100 text-muted"
-                    }`}
-                  >
-                    {exam.isPublished ? "Published" : "Draft"}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        isWritten
+                          ? "bg-violet-100 text-violet-700"
+                          : "bg-sky-100 text-sky-700"
+                      }`}
+                    >
+                      {isWritten ? "Written" : "MCQ"}
+                    </span>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        exam.isPublished
+                          ? "bg-green-100 text-success"
+                          : "bg-slate-100 text-muted"
+                      }`}
+                    >
+                      {exam.isPublished ? "Published" : "Draft"}
+                    </span>
+                  </div>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
@@ -194,7 +207,7 @@ export default function AdminExamsPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     onClick={() => togglePublish(exam)}
-                    disabled={busy || (!exam.isPublished && noQuestions)}
+                    disabled={busy || (!exam.isPublished && noQuestions && !isWritten)}
                     className={`btn ${exam.isPublished ? "btn-outline" : "btn-primary"}`}
                   >
                     {busy ? (
@@ -210,7 +223,7 @@ export default function AdminExamsPage() {
                     href={`/admin/exams/${exam._id}`}
                     className="btn btn-outline"
                   >
-                    <ClipboardList size={18} /> Questions
+                    <ClipboardList size={18} /> {isWritten ? "Details" : "Questions"}
                   </Link>
 
                   <Link
@@ -220,7 +233,7 @@ export default function AdminExamsPage() {
                     <Trophy size={18} /> Results
                   </Link>
 
-                  {!exam.isPublished && noQuestions && (
+                  {!exam.isPublished && noQuestions && !isWritten && (
                     <p className="text-xs text-muted">
                       Add questions before publishing.
                     </p>

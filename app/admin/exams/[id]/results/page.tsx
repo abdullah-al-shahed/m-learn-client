@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
-import type { ExamResultsResponse, ExamResultRow } from "@/lib/types";
+import type { ExamResultRow, ExamResultsResponse } from "@/lib/types";
 
-type Filter = "all" | "review";
+type Filter = "all" | "review" | "marked";
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
@@ -27,7 +27,13 @@ function StatusBadge({ row }: { row: ExamResultRow }) {
       </span>
     );
   }
-  if (row.passed === null) return null;
+  if (row.passed === null) {
+    return (
+      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-muted">
+        Marked
+      </span>
+    );
+  }
   return (
     <span
       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -72,11 +78,24 @@ export default function ExamResultsPage() {
   }
 
   const rows = data?.results ?? [];
+  const isWritten = (data?.exam.kind ?? "mcq") === "written";
   const needsMarking = rows.filter((r) => r.needsReview).length;
+  const markedCount = rows.filter((r) => !r.needsReview).length;
   const average = rows.length
-    ? Math.round((rows.reduce((sum, r) => sum + r.score, 0) / rows.length) * 10) / 10
+    ? Math.round((rows.reduce((sum, r) => sum + (r.score ?? 0), 0) / rows.length) * 10) / 10
     : 0;
-  const visible = filter === "review" ? rows.filter((r) => r.needsReview) : rows;
+  const visible =
+    filter === "review"
+      ? rows.filter((r) => r.needsReview)
+      : filter === "marked"
+        ? rows.filter((r) => !r.needsReview)
+        : rows;
+
+  const tabs: { value: Filter; label: string }[] = [
+    { value: "all", label: `All (${rows.length})` },
+    { value: "review", label: `Needs marking (${needsMarking})` },
+    { value: "marked", label: `Marked (${markedCount})` },
+  ];
 
   return (
     <div>
@@ -107,7 +126,14 @@ export default function ExamResultsPage() {
       ) : (
         <>
           <div className="mt-4">
-            <h1 className="text-2xl font-bold text-ink">{data.exam.title}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-bold text-ink">{data.exam.title}</h1>
+              {isWritten && (
+                <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
+                  Written
+                </span>
+              )}
+            </div>
             <p className="mt-1 text-muted">
               Results · {data.exam.totalMarks} marks · pass {data.exam.passMarks}
             </p>
@@ -119,14 +145,8 @@ export default function ExamResultsPage() {
             <Stat label="Average score" value={average} />
           </div>
 
-          {/* Filter */}
-          <div className="mt-6 inline-flex rounded-xl bg-slate-100 p-1">
-            {(
-              [
-                { value: "all", label: `All (${rows.length})` },
-                { value: "review", label: `Needs marking (${needsMarking})` },
-              ] as { value: Filter; label: string }[]
-            ).map((tab) => (
+          <div className="mt-6 inline-flex flex-wrap rounded-xl bg-slate-100 p-1">
+            {tabs.map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setFilter(tab.value)}
@@ -146,7 +166,9 @@ export default function ExamResultsPage() {
               <div className="card text-center text-muted">
                 {filter === "review"
                   ? "Nothing waiting for marking."
-                  : "No one has submitted this exam yet."}
+                  : filter === "marked"
+                    ? "No marked submissions yet."
+                    : "No one has submitted this exam yet."}
               </div>
             ) : (
               visible.map((row) => (
@@ -156,7 +178,7 @@ export default function ExamResultsPage() {
                       <p className="truncate font-semibold text-ink">
                         {row.student?.name ?? "Deleted student"}
                       </p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                         {row.student?.studentId && (
                           <span className="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-800">
                             {row.student.studentId}
@@ -167,10 +189,16 @@ export default function ExamResultsPage() {
                             {row.student.phone}
                           </a>
                         )}
+                        {isWritten && (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted">
+                            <ImageIcon size={13} />
+                            {row.photoCount ?? 0} {(row.photoCount ?? 0) === 1 ? "photo" : "photos"}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <p className="shrink-0 text-right text-xl font-bold text-brand-800">
-                      {row.score}
+                      {row.needsReview && row.score === null ? "—" : (row.score ?? 0)}
                       <span className="text-sm font-medium text-muted"> / {row.totalMarks}</span>
                     </p>
                   </div>
@@ -184,7 +212,7 @@ export default function ExamResultsPage() {
                       href={`/admin/results/${row.attemptId}`}
                       className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:underline"
                     >
-                      {row.needsReview ? "Mark answers" : "View answers"}
+                      {row.needsReview ? (isWritten ? "Mark" : "Mark answers") : (isWritten ? "Review" : "View answers")}
                       <ChevronRight size={16} />
                     </Link>
                   </div>

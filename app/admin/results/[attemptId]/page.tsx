@@ -6,9 +6,10 @@ import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import Spinner from "@/components/Spinner";
+import WrittenReview from "@/components/admin/WrittenReview";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
-import type { ResultQuestion, ReviewDetail } from "@/lib/types";
+import type { AdminReview, ResultQuestion, ReviewDetail, WrittenReview as WrittenReviewData } from "@/lib/types";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -169,7 +170,7 @@ function ReviewQuestion({
 export default function AdminReviewPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
 
-  const [data, setData] = useState<ReviewDetail | null>(null);
+  const [data, setData] = useState<AdminReview | null>(null);
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const [marks, setMarks] = useState<Record<string, string>>({});
@@ -178,18 +179,20 @@ export default function AdminReviewPage() {
   useEffect(() => {
     let cancelled = false;
 
-    api<ReviewDetail>(`/api/attempts/${attemptId}/review`)
+    api<AdminReview>(`/api/attempts/${attemptId}/review`)
       .then((response) => {
         if (cancelled) return;
         setData(response);
-        // start the inputs from marks already given
-        const initial: Record<string, string> = {};
-        response.questions.forEach((q) => {
-          if (q.type === "short" && q.marksObtained !== null) {
-            initial[q.questionId] = String(q.marksObtained);
-          }
-        });
-        setMarks(initial);
+        // start the inputs from marks already given (MCQ review only)
+        if (response.kind !== "written") {
+          const initial: Record<string, string> = {};
+          response.questions.forEach((q) => {
+            if (q.type === "short" && q.marksObtained !== null) {
+              initial[q.questionId] = String(q.marksObtained);
+            }
+          });
+          setMarks(initial);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -209,7 +212,7 @@ export default function AdminReviewPage() {
   }
 
   async function handleSave() {
-    if (!data) return;
+    if (!data || data.kind === "written") return;
 
     const payload: Record<string, number> = {};
     for (const q of data.questions) {
@@ -238,7 +241,7 @@ export default function AdminReviewPage() {
       );
 
       setData((previous) =>
-        previous
+        previous && previous.kind !== "written"
           ? {
               ...previous,
               score: result.score,
@@ -262,10 +265,34 @@ export default function AdminReviewPage() {
   }
 
   const backHref = data ? `/admin/exams/${data.exam._id}/results` : "/admin/exams";
-  const shortAnswered = data
-    ? data.questions.filter((q) => q.type === "short" && q.yourAnswer.trim() !== "")
+
+  if (data?.kind === "written") {
+    const written = data as WrittenReviewData;
+    return (
+      <div className="pb-24">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink"
+        >
+          <ArrowLeft size={16} /> Results
+        </Link>
+        <WrittenReview
+          data={written}
+          onSaved={(patch) =>
+            setData((previous) =>
+              previous && previous.kind === "written" ? { ...previous, ...patch } : previous,
+            )
+          }
+        />
+      </div>
+    );
+  }
+
+  const mcq = data as ReviewDetail | null;
+  const shortAnswered = mcq
+    ? mcq.questions.filter((q) => q.type === "short" && q.yourAnswer.trim() !== "")
     : [];
-  const showPassBadge = data !== null && data.passed !== null && data.exam.passMarks > 0;
+  const showPassBadge = mcq !== null && mcq.passed !== null && mcq.exam.passMarks > 0;
 
   return (
     <div className="pb-24">
@@ -284,28 +311,27 @@ export default function AdminReviewPage() {
             Try again
           </button>
         </div>
-      ) : data === null ? (
+      ) : mcq === null ? (
         <div className="mt-4 space-y-3">
           <div className="card h-32 animate-pulse bg-slate-100" />
           <div className="card h-40 animate-pulse bg-slate-100" />
         </div>
       ) : (
         <>
-          {/* Summary */}
           <div className="animate-fade-up mt-4 rounded-2xl bg-gradient-to-br from-brand-800 to-brand-600 p-6 text-white">
-            <p className="text-sm text-brand-100">{data.exam.title}</p>
-            <h1 className="mt-1 text-xl font-bold">{data.student?.name ?? "Deleted student"}</h1>
+            <p className="text-sm text-brand-100">{mcq.exam.title}</p>
+            <h1 className="mt-1 text-xl font-bold">{mcq.student?.name ?? "Deleted student"}</h1>
             <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-brand-100">
-              {data.student?.studentId && <span>ID {data.student.studentId}</span>}
-              {data.student?.phone && <span>{data.student.phone}</span>}
+              {mcq.student?.studentId && <span>ID {mcq.student.studentId}</span>}
+              {mcq.student?.phone && <span>{mcq.student.phone}</span>}
             </p>
 
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <p className="text-4xl font-bold">
-                {data.score}
-                <span className="text-lg font-medium text-brand-100"> / {data.totalMarks}</span>
+                {mcq.score}
+                <span className="text-lg font-medium text-brand-100"> / {mcq.totalMarks}</span>
               </p>
-              {data.needsReview && (
+              {mcq.needsReview && (
                 <span className="mb-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
                   Needs marking
                 </span>
@@ -313,20 +339,18 @@ export default function AdminReviewPage() {
               {showPassBadge && (
                 <span
                   className={`mb-1 rounded-full px-3 py-1 text-xs font-semibold ${
-                    data.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
+                    mcq.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
                   }`}
                 >
-                  {data.passed ? "Passed" : "Not passed"}
+                  {mcq.passed ? "Passed" : "Not passed"}
                 </span>
               )}
             </div>
-            <p className="mt-3 text-xs text-brand-100">
-              Submitted {formatDateTime(data.submittedAt)}
-            </p>
+            <p className="mt-3 text-xs text-brand-100">Submitted {formatDateTime(mcq.submittedAt)}</p>
           </div>
 
           <ol className="mt-6 space-y-4">
-            {data.questions.map((q, index) => (
+            {mcq.questions.map((q, index) => (
               <ReviewQuestion
                 key={q.questionId}
                 q={q}

@@ -37,9 +37,12 @@ export type Lesson = {
   youtubeId?: string;
   pdfLink?: string;
 };
+export type ExamKind = "mcq" | "written";
+
 export type Exam = {
   _id: string;
   title: string;
+  kind?: ExamKind; // missing = "mcq" for old data
   course: { _id: string; title: string } | null;
   courseName?: string;
   startAt: string;
@@ -49,6 +52,9 @@ export type Exam = {
   passMarks: number;
   attemptLimit: number;
   isPublished: boolean;
+  maxPhotos?: number;
+  questionPaperUrl?: string;
+  instructions?: string;
 };
 export type QuestionType = "mcq" | "truefalse" | "short";
 
@@ -69,13 +75,24 @@ export type ExamQuestion = {
   options: string[];
   marks: number;
 };
+
+export type WrittenPhoto = {
+  url: string;
+  publicId?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+  addedAt?: string;
+};
+
 export type ResultSummary = {
   attemptId: string;
-  exam: { _id: string; title: string; passMarks: number } | null;
-  score: number;
+  kind?: ExamKind;
+  exam: { _id: string; title: string; passMarks: number; kind?: ExamKind } | null;
+  score: number | null;
   totalMarks: number;
   needsReview: boolean;
-  passed: boolean | null; // null while short answers wait for marking
+  passed: boolean | null; // null while short answers wait for marking / not marked
   submittedAt: string;
 };
 export type ResultQuestion = {
@@ -91,7 +108,8 @@ export type ResultQuestion = {
 
 export type ResultDetail = {
   attemptId: string;
-  exam: { _id: string; title: string; passMarks: number };
+  kind?: ExamKind;
+  exam: { _id: string; title: string; passMarks: number; kind?: ExamKind };
   submittedAt: string;
   score: number;
   totalMarks: number;
@@ -103,6 +121,7 @@ export type ResultDetail = {
 
 export type ExamResultRow = {
   attemptId: string;
+  kind?: ExamKind;
   student: {
     _id: string;
     name: string;
@@ -110,18 +129,26 @@ export type ExamResultRow = {
     email?: string;
     studentId?: string;
   } | null;
-  score: number;
+  score: number | null;
   totalMarks: number;
   needsReview: boolean;
   passed: boolean | null;
   submittedAt: string;
+  photoCount?: number;
 };
 
 export type ExamResultsResponse = {
-  exam: { _id: string; title: string; passMarks: number; totalMarks: number };
+  exam: {
+    _id: string;
+    title: string;
+    passMarks: number;
+    totalMarks: number;
+    kind?: ExamKind;
+  };
   count: number;
   results: ExamResultRow[];
 };
+
 export type ReviewDetail = ResultDetail & {
   student: {
     _id: string;
@@ -130,6 +157,62 @@ export type ReviewDetail = ResultDetail & {
     email?: string;
     studentId?: string;
   } | null;
+};
+
+export type WrittenReview = {
+  attemptId: string;
+  kind: "written";
+  exam: {
+    _id: string;
+    title: string;
+    kind?: ExamKind;
+    questionPaperUrl?: string;
+    totalMarks: number;
+    passMarks: number;
+  };
+  student: {
+    _id: string;
+    name: string;
+    email?: string;
+    phone: string;
+    studentId?: string;
+  } | null;
+  photos: WrittenPhoto[];
+  score: number | null;
+  totalMarks: number;
+  teacherComment: string | null;
+  needsReview: boolean;
+  markedAt: string | null;
+  submittedAt: string;
+};
+
+export type AdminReview = ReviewDetail | WrittenReview;
+
+// Student-side written exam types (UI built in D3)
+export type StudentWrittenResult = {
+  attemptId: string;
+  kind: "written";
+  exam: { _id: string; title: string; passMarks: number; kind?: ExamKind };
+  submittedAt: string;
+  score: number | null;
+  totalMarks: number;
+  teacherComment: string | null;
+  needsReview: boolean;
+  markedAt: string | null;
+  passed: boolean | null;
+  photos: { url: string; width?: number; height?: number }[];
+};
+
+export type WrittenStartInfo = {
+  message: string;
+  attemptId: string;
+  startedAt: string;
+  endsAt: string;
+  serverTime: string;
+  questionPaperUrl: string;
+  instructions?: string;
+  maxPhotos: number;
+  photos: WrittenPhoto[];
 };
 export type AdminStats = {
   todayVisitors: number;

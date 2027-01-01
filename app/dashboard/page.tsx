@@ -209,7 +209,7 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="text-lg font-bold text-brand-800">
-                {result.score}
+                {result.score ?? "—"}
                 <span className="text-sm font-medium text-muted">
                   {resultText.scoreSuffix(result.totalMarks)}
                 </span>
