@@ -25,7 +25,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, friendlyError } from "@/lib/api";
 import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
 import type { Exam, ResultSummary, StudentSummary } from "@/lib/types";
-import { dashboardText, examListText, resultText, studentText } from "@/lib/text";
+import { dashboardText, examListText, resultText, studentText, writtenText } from "@/lib/text";
 
 type Tile = {
   href: string;
@@ -115,8 +115,8 @@ function FeaturedExamCard({ featured }: { featured: FeaturedExam | null }) {
     : "";
 
   return (
-    <section className="card flex flex-col justify-between gap-4">
-      <div className="flex items-start justify-between gap-3">
+    <section className="card flex min-w-0 w-full flex-col justify-between gap-4">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
             <ClipboardCheck size={22} />
@@ -133,28 +133,35 @@ function FeaturedExamCard({ featured }: { featured: FeaturedExam | null }) {
           </div>
         </div>
         {featured && (
-          <span
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-              isLive ? "bg-green-100 text-success" : "bg-brand-50 text-brand-800"
-            }`}
-          >
-            {isLive && (
-              <span className="h-2 w-2 animate-pulse rounded-full bg-success" />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {(featured.exam.kind ?? "mcq") === "written" && (
+              <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-700">
+                {writtenText.badge}
+              </span>
             )}
-            {isLive ? examListText.liveNow : examListText.upcoming}
-          </span>
+            <span
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                isLive ? "bg-green-100 text-success" : "bg-brand-50 text-brand-800"
+              }`}
+            >
+              {isLive && (
+                <span className="h-2 w-2 animate-pulse rounded-full bg-success" />
+              )}
+              {isLive ? examListText.liveNow : examListText.upcoming}
+            </span>
+          </div>
         )}
       </div>
 
       {featured ? (
         <>
           <div className="min-w-0">
-            <p className="truncate text-base font-bold text-ink">
+            <p className="line-clamp-2 break-words text-base font-bold text-ink">
               {featured.exam.title}
             </p>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+            <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted">
               <Clock size={14} className="shrink-0" />
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 break-words">
                 {timeLabel}: {formatDateTimeBn(timeValue)}
               </span>
             </p>
@@ -182,13 +189,13 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
       : { label: resultText.notPassed, className: "bg-red-100 text-danger" };
 
   return (
-    <section className="card flex flex-col justify-between gap-4">
-      <div className="flex items-start justify-between gap-3">
+    <section className="card flex min-w-0 w-full flex-col justify-between gap-4">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
             <Trophy size={22} />
           </span>
-          <h2 className="text-sm font-semibold text-ink">
+          <h2 className="min-w-0 text-sm font-semibold text-ink">
             {dashboardText.resultCardTitle}
           </h2>
         </div>
@@ -204,9 +211,16 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
       {result ? (
         <>
           <div className="min-w-0">
-            <p className="truncate text-base font-bold text-ink">
-              {result.exam?.title ?? "—"}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <p className="min-w-0 line-clamp-2 break-words text-base font-bold text-ink">
+                {result.exam?.title ?? "—"}
+              </p>
+              {(result.kind ?? result.exam?.kind ?? "mcq") === "written" && (
+                <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
+                  {writtenText.badge}
+                </span>
+              )}
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="text-lg font-bold text-brand-800">
                 {result.score ?? "—"}
@@ -220,9 +234,9 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
                 {chip.label}
               </span>
             </div>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+            <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted">
               <Clock size={14} className="shrink-0" />
-              {formatDateTimeBn(result.submittedAt)}
+              <span className="min-w-0 break-words">{formatDateTimeBn(result.submittedAt)}</span>
             </p>
           </div>
           <Link
@@ -326,6 +340,8 @@ export default function DashboardPage() {
   }
 
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
+  const liveMcq = summary?.liveMcq ?? 0;
+  const liveWritten = summary?.liveWritten ?? 0;
   const tiles: Tile[] = [
     {
       href: "/courses",
@@ -343,7 +359,7 @@ export default function DashboardPage() {
       icon: ClipboardCheck,
       tint: "bg-emerald-50",
       iconColor: "text-emerald-700",
-      badge: summary && summary.liveExams > 0 ? studentText.liveCount(summary.liveExams) : null,
+      badge: liveMcq > 0 ? studentText.liveCount(liveMcq) : null,
     },
     {
       href: "/dashboard/results",
@@ -389,13 +405,13 @@ export default function DashboardPage() {
       badge: summary && summary.resources > 0 ? String(summary.resources) : null,
     },
     {
-      href: "#",
+      href: "/written",
       title: studentText.tiles.written.title,
       hint: studentText.tiles.written.hint,
       icon: Sparkles,
-      tint: "bg-slate-50",
-      iconColor: "text-slate-500",
-      disabled: true,
+      tint: "bg-violet-50",
+      iconColor: "text-violet-700",
+      badge: liveWritten > 0 ? studentText.liveCount(liveWritten) : null,
     },
   ];
 
@@ -403,15 +419,15 @@ export default function DashboardPage() {
     <>
       <Navbar />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8">
-        <section className="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-sm sm:p-7">
-          <div className="flex items-center gap-4">
-            <Avatar name={user.name} avatar={user.avatar} size="lg" className="ring-4 ring-white/20" />
-            <div className="min-w-0">
+        <section className="min-w-0 w-full rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-sm sm:p-7">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar name={user.name} avatar={user.avatar} size="lg" className="shrink-0 ring-4 ring-white/20" />
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-blue-100">{studentText.greeting(firstName)}</p>
-              <h1 className="mt-1 truncate text-2xl font-bold sm:text-3xl">{user.name}</h1>
-              <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-blue-50">
-                <span className="text-blue-100">{studentText.studentId}:</span>
-                <span className="font-semibold tracking-wide text-white">
+              <h1 className="mt-1 break-words text-2xl font-bold sm:text-3xl">{user.name}</h1>
+              <div className="mt-2 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-blue-50">
+                <span className="shrink-0 text-blue-100">{studentText.studentId}:</span>
+                <span className="min-w-0 break-all font-semibold tracking-wide text-white">
                   {user.studentId || "—"}
                 </span>
               </div>
@@ -420,7 +436,7 @@ export default function DashboardPage() {
         </section>
 
         {(examState.status !== "hidden" || resultState.status !== "hidden") && (
-          <div className="mt-5 grid gap-3 md:grid-cols-2">
+          <div className="mt-5 grid min-w-0 gap-3 md:grid-cols-2">
             {examState.status === "loading" ? (
               <OverviewSkeleton />
             ) : examState.status === "ready" ? (

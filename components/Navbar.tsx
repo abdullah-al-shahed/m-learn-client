@@ -9,6 +9,7 @@ import SiteLogo from "@/components/SiteLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { useStudentSidebar } from "@/components/StudentSidebarContext";
 import { homeFor } from "@/lib/routes";
+import { isStudentAreaPath } from "@/lib/studentRoutes";
 import { studentText, text } from "@/lib/text";
 import { useSiteSettings } from "@/lib/useSiteSettings";
 
@@ -58,13 +59,15 @@ export default function Navbar() {
   }, [pathname]);
 
   const siteName = settings.siteName;
+  const showMobileAvatar =
+    !loading && !!user && user.role !== "admin" && !isStudentAreaPath(pathname);
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
         <Link
           href="/"
-          className={`min-w-0 font-display text-lg font-semibold text-brand-900 ${
+          className={`min-w-0 flex-1 font-display text-lg font-semibold text-brand-900 ${
             sidebar?.showSidebar ? "md:hidden" : ""
           }`}
           aria-label={siteName}
@@ -73,8 +76,8 @@ export default function Navbar() {
             name={siteName}
             logoUrl={settings.logoUrl}
             iconClassName="shrink-0 text-brand-600"
-            imageClassName="h-9 w-auto"
-            textClassName="truncate"
+            imageClassName="h-9 w-auto shrink-0"
+            textClassName="min-w-0 flex-1 truncate"
             priority
           />
         </Link>
@@ -96,7 +99,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <div className="hidden items-center gap-2 md:flex">
             {loading ? (
               <div className="h-11 w-24 animate-pulse rounded-xl bg-slate-200" />
@@ -128,9 +131,9 @@ export default function Navbar() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
-            {!loading && user && user.role !== "admin" && (
-              <Link href="/profile" aria-label={studentText.profile.title} className="rounded-full">
+          <div className="flex shrink-0 items-center gap-2 md:hidden">
+            {showMobileAvatar && (
+              <Link href="/profile" aria-label={studentText.profile.title} className="shrink-0 rounded-full">
                 <Avatar name={user.name} avatar={user.avatar} size="sm" />
               </Link>
             )}
@@ -140,7 +143,7 @@ export default function Navbar() {
               aria-label={text.nav.menu}
               aria-expanded={open}
               aria-controls="mobile-nav"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-brand-900 transition hover:bg-brand-50 md:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-brand-900 transition hover:bg-brand-50 md:hidden"
             >
               <Menu size={22} />
             </button>

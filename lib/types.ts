@@ -361,6 +361,8 @@ export type AdminResource = Resource & {
 
 export type StudentSummary = {
   liveExams: number;
+  liveMcq?: number;
+  liveWritten?: number;
   upcomingExams: number;
   completedExams: number;
   courses: number;

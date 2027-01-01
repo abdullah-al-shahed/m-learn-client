@@ -11,7 +11,7 @@ import { commonText, studentText } from "@/lib/text";
 const items = [
   { href: "/dashboard", label: studentText.nav.home, icon: Home, match: (p: string) => p === "/dashboard" },
   { href: "/courses", label: studentText.nav.courses, icon: BookOpen, match: (p: string) => p === "/courses" || (p.startsWith("/courses/") && !p.endsWith("/learn")) },
-  { href: "/exams", label: studentText.nav.exams, icon: ClipboardCheck, match: (p: string) => p === "/exams" },
+  { href: "/exams", label: studentText.nav.exams, icon: ClipboardCheck, match: (p: string) => p === "/exams" || p === "/written" },
   { href: "/notices", label: studentText.nav.notices, icon: Bell, match: (p: string) => p === "/notices" },
   { href: "/profile", label: studentText.nav.profile, icon: UserRound, match: (p: string) => p === "/profile" },
 ];

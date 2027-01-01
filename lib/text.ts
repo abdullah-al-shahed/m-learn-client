@@ -181,6 +181,22 @@ export const guideSections = [
     ],
   },
   {
+    id: "written",
+    title: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be \u09a6\u09c7\u0993\u09af\u09bc\u09be",
+    steps: [
+      { title: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be\u09af\u09bc \u09a2\u09cb\u0995\u09cb", body: "\u09b8\u09be\u0987\u09a1\u09ac\u09be\u09b0 \u09ac\u09be \u09a1\u09cd\u09af\u09be\u09b6\u09ac\u09cb\u09b0\u09cd\u09a1 \u09a5\u09c7\u0995\u09c7 \"\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be\"-\u09a4\u09c7 \u099f\u09cd\u09af\u09be\u09aa \u0995\u09b0\u09cb\u0964" },
+      { title: "\u09b6\u09c1\u09b0\u09c1 \u0995\u09b0\u09cb", body: "\"\u09b6\u09c1\u09b0\u09c1 \u0995\u09b0\u09cb\" \u099a\u09be\u09aa\u09b2\u09c7 \u09b8\u09ae\u09af\u09bc \u0997\u09cb\u09a8\u09be \u09b6\u09c1\u09b0\u09c1 \u09b9\u09ac\u09c7 \u0986\u09b0 \u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u09aa\u09a4\u09cd\u09b0 \u0996\u09cb\u09b2\u09be\u09b0 \u09ac\u09cb\u09a4\u09be\u09ae \u0986\u09b8\u09ac\u09c7\u0964" },
+      { title: "\u0996\u09be\u09a4\u09be\u09af\u09bc \u09b2\u09c7\u0996\u09cb", body: "\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u09aa\u09a4\u09cd\u09b0 \u09a6\u09c7\u0996\u09c7 \u0996\u09be\u09a4\u09be\u09af\u09bc \u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c7\u0996\u09cb\u0964" },
+      { title: "\u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09cb", body: "\"\u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09cb\" \u099a\u09c7\u09aa\u09c7 \u09aa\u09cd\u09b0\u09a4\u09bf\u099f\u09bf \u09aa\u09be\u09a4\u09be\u09b0 \u09aa\u09b0\u09bf\u09b7\u09cd\u0995\u09be\u09b0 \u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09cb\u0964 \u099b\u09ac\u09bf \u09a8\u09bf\u099c\u09c7 \u09a8\u09bf\u099c\u09c7\u0987 \u099b\u09cb\u099f \u09b9\u09af\u09bc\u09c7 \u0986\u09aa\u09b2\u09cb\u09a1 \u09b9\u09ac\u09c7\u0964" },
+      { title: "\u099c\u09ae\u09be \u09a6\u09be\u0993", body: "\u09b8\u09ac \u099b\u09ac\u09bf\u09a4\u09c7 \"\u09b8\u09c7\u09ad \u09b9\u09af\u09bc\u09c7\u099b\u09c7\" \u09a6\u09c7\u0996\u09be\u09b2\u09c7 \"\u099c\u09ae\u09be \u09a6\u09be\u0993\" \u099a\u09be\u09aa\u09cb\u0964" },
+    ],
+    tips: [
+      "\u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09be\u09b0 \u09b8\u09ae\u09af\u09bc \u09aa\u09be\u09a4\u09be\u09af\u09bc \u09ad\u09be\u09b2\u09cb \u0986\u09b2\u09cb \u09b0\u09be\u0996\u09cb, \u09af\u09c7\u09a8 \u09b2\u09c7\u0996\u09be \u09aa\u09b0\u09bf\u09b7\u09cd\u0995\u09be\u09b0 \u09a6\u09c7\u0996\u09be \u09af\u09be\u09af\u09bc\u0964",
+      "\u099c\u09ae\u09be \u09a6\u09c7\u0993\u09af\u09bc\u09be\u09b0 \u09aa\u09b0 \u099b\u09ac\u09bf \u09ac\u09a6\u09b2\u09be\u09a8\u09cb \u09af\u09be\u09ac\u09c7 \u09a8\u09be\u0964",
+      "\u09b8\u09cd\u09af\u09be\u09b0 \u09a8\u09ae\u09cd\u09ac\u09b0 \u09a6\u09bf\u09b2\u09c7 \u09ab\u09b2\u09be\u09ab\u09b2\u09c7 \u09a6\u09c7\u0996\u09a4\u09c7 \u09aa\u09be\u09b0\u09ac\u09c7\u0964",
+    ],
+  },
+  {
     id: "results",
     title: "ফলাফল দেখা",
     steps: [
@@ -286,6 +302,17 @@ export const commonText = {
   comingSoon: "এই পেজটি শীঘ্রই আসছে।",
   studentNavigation: "শিক্ষার্থী মেনু",
   reviewRatingAria: (rating: number) => `5 এর মধ্যে ${rating}`,
+};
+
+
+export const examTabsText = {
+  mcq: "MCQ \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
+  written: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
+  mcqTitle: "MCQ \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
+  mcqEmpty: "\u098f\u0996\u09a8 \u0995\u09cb\u09a8\u09cb MCQ \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be \u09a8\u09c7\u0987\u0964 \u098f\u0995\u099f\u09c1 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u09a6\u09c7\u0996\u09cb\u0964",
+  writtenTitle: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
+  writtenSubtitle: "\u0996\u09be\u09a4\u09be\u09af\u09bc \u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09bf\u0996\u09c7 \u099b\u09ac\u09bf \u09a4\u09c1\u09b2\u09c7 \u099c\u09ae\u09be \u09a6\u09be\u0993\u0964",
+  writtenEmpty: "\u098f\u0996\u09a8 \u0995\u09cb\u09a8\u09cb \u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be \u09a8\u09c7\u0987\u0964 \u098f\u0995\u099f\u09c1 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u09a6\u09c7\u0996\u09cb\u0964",
 };
 
 export const examListText = {
@@ -432,6 +459,58 @@ export const resultText = {
   fail: "ফেল",
 };
 
+
+export const writtenText = {
+  badge: "লিখিত",
+  maxPhotosLabel: "সর্বোচ্চ ছবি",
+  tips: [
+    "\"শুরু করো\" চাপলে সময় গোনা শুরু হবে।",
+    "প্রশ্নপত্র নতুন ট্যাবে খুলবে। খাতায় উত্তর লিখে প্রতিটি পাতার পরিষ্কার ছবি তোলো।",
+    "ছবিগুলো নিজে নিজেই ছোট হয়ে আপলোড হবে, তাই ধীর নেটেও চলবে।",
+    "জমা দেওয়ার পর আর ছবি বদলানো যাবে না।",
+  ],
+  openPaper: "প্রশ্নপত্র খোলো",
+  instructionsTitle: "নির্দেশনা",
+  takePhoto: "ছবি তোলো",
+  pickPhotos: "গ্যালারি থেকে বেছে নাও",
+  photosCount: (n: number, max: number) => `${n} / ${max} ছবি`,
+  page: (n: number) => `পাতা ${n}`,
+  emptyPhotos: "এখনো কোনো ছবি যোগ করোনি। খাতার পাতার ছবি তোলো।",
+  compressing: "ছোট করা হচ্ছে...",
+  uploading: (p: number) => `আপলোড হচ্ছে ${p}%`,
+  saved: "সেভ হয়েছে",
+  failed: "আপলোড হয়নি",
+  retry: "আবার চেষ্টা",
+  remove: "মুছে ফেলো",
+  removeConfirmTitle: "ছবিটি মুছবে?",
+  removeConfirmBody: "এই ছবিটি তোমার উত্তর থেকে বাদ যাবে।",
+  cancel: "না, থাক",
+  confirmRemove: "হ্যাঁ, মুছে ফেলো",
+  limitReached: "সর্বোচ্চ ছবির সীমা পূর্ণ হয়েছে।",
+  tooManySelected: (n: number) => `শুধু ${n}টি ছবি নেওয়া গেল, বাকিগুলো বাদ পড়েছে।`,
+  notImage: "শুধু ছবি বেছে নিতে পারবে।",
+  submit: "জমা দাও",
+  submitHint: "ছবি আপলোড শেষ হলে জমা দিতে পারবে।",
+  confirmTitle: "পরীক্ষা জমা দেবে?",
+  confirmBody: (n: number) => `তুমি ${n}টি ছবি জমা দিচ্ছ। জমা দেওয়ার পর আর বদলানো যাবে না।`,
+  keepWorking: "চালিয়ে যাও",
+  submittedTitle: "পরীক্ষা জমা হয়েছে",
+  submittedBody: (n: number) => `তোমার ${n}টি ছবি আমরা পেয়েছি। স্যার দেখে নম্বর দিলে ফলাফলে দেখতে পারবে।`,
+  seeResults: "আমার ফলাফল",
+  timeUpPhotos: "সময় শেষ! তোমার পরীক্ষা জমা হচ্ছে...",
+  leaveWarning: "ছবি আপলোড চলছে। এখন পেজ ছাড়লে ছবিগুলো হারিয়ে যেতে পারে।",
+  offline: "ইন্টারনেট নেই। সংযোগ এলে আবার চেষ্টা করো।",
+  uploadNotConfigured: "ছবি আপলোড এখনো চালু হয়নি। স্যারকে জানাও।",
+  alreadySubmitted: "তুমি এই পরীক্ষা আগেই জমা দিয়েছ।",
+  resultPending: "স্যার এখনো নম্বর দেননি। নম্বর দিলে এখানে দেখতে পারবে।",
+  resultScore: "তোমার নম্বর",
+  teacherComment: "স্যারের মন্তব্য",
+  yourPhotos: "তোমার জমা দেওয়া ছবি",
+  viewLarge: "বড় করে দেখো",
+  close: "বন্ধ করো",
+  prev: "আগের",
+  next: "পরের",
+};
 export const avatarText = {
   names: [
     "সিংহ",
@@ -450,6 +529,10 @@ export const avatarText = {
 };
 
 export const serverMessages: Record<string, string> = {
+  "Add at least one photo of your answer sheet": "জমা দেওয়ার আগে অন্তত একটি ছবি যোগ করো।",
+  "Photo upload is not configured": "ছবি আপলোড এখনো চালু হয়নি। স্যারকে জানাও।",
+  "Photo limit reached": "সর্বোচ্চ ছবির সীমা পূর্ণ হয়েছে।",
+  "This exam does not use typed answers": "এই পরীক্ষায় ছবি দিয়ে উত্তর দিতে হবে।",
   "Your account is blocked. Please contact your teacher.": "তোমার অ্যাকাউন্ট বন্ধ করা আছে। স্যারের সাথে যোগাযোগ করো।",
   "Not signed in": "তুমি সাইন ইন করোনি।",
   "User no longer exists": "এই অ্যাকাউন্টটি আর নেই।",

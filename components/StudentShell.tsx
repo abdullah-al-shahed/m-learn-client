@@ -23,7 +23,8 @@ export default function StudentShell({ children }: { children: ReactNode }) {
   return (
     <StudentSidebarProvider value={{ showSidebar, collapsed, setCollapsed }}>
       <StudentSidebar />
-      <div className={`${bottomPad} ${leftPad}`.trim()}>{children}</div>
+      {/* md: prefix keeps sidebar offset off phones; overflow-x-clip is a last-resort safety net after root-cause fixes below. */}
+      <div className={`min-w-0 w-full overflow-x-clip ${bottomPad} ${leftPad}`.trim()}>{children}</div>
     </StudentSidebarProvider>
   );
 }

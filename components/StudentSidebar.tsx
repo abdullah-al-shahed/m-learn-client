@@ -47,7 +47,8 @@ export default function StudentSidebar() {
   if (!visible) return null;
 
   const newNotices = summary?.newNotices ?? 0;
-  const liveExams = summary?.liveExams ?? 0;
+  const liveMcq = summary?.liveMcq ?? 0;
+  const liveWritten = summary?.liveWritten ?? 0;
 
   const items: Item[] = [
     {
@@ -72,8 +73,16 @@ export default function StudentSidebar() {
       href: "/exams",
       label: studentText.tiles.exams.title,
       icon: ClipboardCheck,
-      active: (p) => p === "/exams",
-      badge: liveExams > 0 ? liveExams : null,
+      active: (p) => p === "/exams" || p.startsWith("/exams/"),
+      badge: liveMcq > 0 ? liveMcq : null,
+      badgeTone: "brand",
+    },
+    {
+      href: "/written",
+      label: studentText.tiles.written.title,
+      icon: Sparkles,
+      active: (p) => p === "/written" || p.startsWith("/written/"),
+      badge: liveWritten > 0 ? liveWritten : null,
       badgeTone: "brand",
     },
     {
@@ -183,21 +192,7 @@ export default function StudentSidebar() {
             );
           })}
 
-          <div
-            title={collapsed ? studentText.tiles.written.title : undefined}
-            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 ${collapsed ? "justify-center px-0" : ""}`}
-            aria-disabled="true"
-          >
-            <Sparkles size={20} className="shrink-0" />
-            {!collapsed && (
-              <>
-                <span className="min-w-0 flex-1 truncate">{studentText.tiles.written.title}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                  {studentText.soon}
-                </span>
-              </>
-            )}
-          </div>
+
         </div>
       </nav>
 

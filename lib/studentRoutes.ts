@@ -5,6 +5,7 @@
   if (pathname.startsWith("/courses/") && pathname.endsWith("/learn")) return false;
   if (/^\/courses\/[^/]+$/.test(pathname)) return true; // /courses/[id]
   if (pathname === "/exams") return true;
+  if (pathname === "/written") return true;
   if (pathname.startsWith("/exams/")) return false; // exam taking/detail
   if (/^\/results\/[^/]+$/.test(pathname)) return true;
   if (pathname === "/notices") return true;

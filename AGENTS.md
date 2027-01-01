@@ -27,4 +27,5 @@ The API server is a separate project (plain JS Express).
 - Admin pages live in `app/admin/` and use the shared layout. Student pages redirect to `/sign-in?next=<path>` when not signed in.
 - Dates are shown in Bangladesh time with helpers from `lib/format.ts`.
 - Admin pages are English. Public and student-facing pages use Bengali text kept in `lib/text.ts` (import `text`). Never hard-code Bengali strings in components. If a string is missing, add it to the right group in `lib/text.ts` in Bengali. Bengali is rendered with the Hind Siliguri font.
+- Bengali text: never write Bengali through a shell echo/heredoc/PowerShell pipeline. Use the normal file-edit tool or a Node script with fs.writeFileSync(path, content, 'utf8'). After every edit that adds Bengali text run `npm run check:text`. If the edit tool turns Bengali into '?', write the strings with \uXXXX escapes instead. The build fails when damaged text is found.
 - Keep changes small and focused. Do not edit unrelated files. Do not run `git commit`; the human commits.

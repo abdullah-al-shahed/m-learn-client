@@ -11,11 +11,12 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, friendlyError } from "@/lib/api";
 import { formatDateTimeBn } from "@/lib/format";
 import type { ResultSummary } from "@/lib/types";
-import { resultText, studentText } from "@/lib/text";
+import { resultText, studentText, writtenText } from "@/lib/text";
 
 function ResultCard({ result }: { result: ResultSummary }) {
   const showPassBadge =
     result.passed !== null && result.exam !== null && result.exam.passMarks > 0;
+  const isWritten = (result.kind ?? result.exam?.kind ?? "mcq") === "written";
 
   return (
     <Link
@@ -23,9 +24,16 @@ function ResultCard({ result }: { result: ResultSummary }) {
       className="card flex items-center justify-between gap-4 transition hover:shadow-md"
     >
       <div className="min-w-0">
-        <h3 className="truncate font-semibold text-ink">
-          {result.exam?.title ?? "—"}
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="truncate font-semibold text-ink">
+            {result.exam?.title ?? "—"}
+          </h3>
+          {isWritten && (
+            <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
+              {writtenText.badge}
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 text-sm text-muted">
           {formatDateTimeBn(result.submittedAt)}
         </p>
@@ -33,10 +41,10 @@ function ResultCard({ result }: { result: ResultSummary }) {
 
       <div className="shrink-0 text-right">
         {result.needsReview ? (
-          <p className="text-sm font-semibold text-amber-600">...</p>
+          <p className="text-sm font-semibold text-amber-600">{resultText.awaitingMarking}</p>
         ) : (
           <p className="text-lg font-bold text-brand-800">
-            {result.score}
+            {result.score ?? "—"}
             <span className="text-sm font-medium text-muted">
               {resultText.scoreSuffix(result.totalMarks)}
             </span>
@@ -70,7 +78,7 @@ export default function ResultsPage() {
   useEffect(() => {
     if (loading || !user) return;
     let cancelled = false;
-    api<{ results: ResultSummary[] }>("/api/attempts/mine")
+    api<{ results: ResultSummary[] }>("/api/attempts/my")
       .then((data) => {
         if (!cancelled) setResults(data.results);
       })

@@ -16,6 +16,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { api, friendlyError } from "@/lib/api";
 import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
 import type { Exam, ExamQuestion } from "@/lib/types";
+import WrittenExam from "@/components/exam/WrittenExam";
 import { commonText, examRunText, studentText } from "@/lib/text";
 
 type StartResponse = {
@@ -316,13 +317,15 @@ export default function TakeExamPage() {
     );
   }
 
+  const listHref = (exam?.kind ?? "mcq") === "written" ? "/written" : "/exams";
+
   if (phase === "error") {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
         <div className="card w-full text-center">
           <p className="font-semibold text-ink">{examRunText.cannotOpen}</p>
           <p className="mt-2 text-sm text-muted">{error}</p>
-          <Link href="/exams" className="btn btn-primary mt-5">
+          <Link href={listHref} className="btn btn-primary mt-5">
             {examRunText.backToExams}
           </Link>
         </div>
@@ -339,7 +342,7 @@ export default function TakeExamPage() {
             {examRunText.submittedTitle}
           </h1>
           <p className="mt-2 text-muted">{examRunText.submittedBody}</p>
-          <Link href="/exams" className="btn btn-primary mt-6 w-full">
+          <Link href={listHref} className="btn btn-primary mt-6 w-full">
             {examRunText.backToExams}
           </Link>
         </div>
@@ -348,6 +351,10 @@ export default function TakeExamPage() {
   }
 
   if (phase === "intro" && exam) {
+    if ((exam.kind ?? "mcq") === "written") {
+      return <WrittenExam exam={exam} />;
+    }
+
     return (
       <div className="mx-auto min-h-screen max-w-xl px-4 py-8">
         <Link
