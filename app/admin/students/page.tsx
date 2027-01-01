@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Users, X } from "lucide-react";
 import { toast } from "sonner";
+import Avatar from "@/components/Avatar";
 import Modal from "@/components/Modal";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
@@ -243,6 +244,29 @@ export default function AdminStudentsPage() {
     }
   }
 
+  async function handleRemovePhoto(student: StudentRow) {
+    if (!window.confirm(`Remove photo for ${student.name}?`)) return;
+    setBusyId(student._id);
+    try {
+      await api(`/api/admin/students/${student._id}/photo`, { method: "DELETE" });
+      setData((previous) =>
+        previous
+          ? {
+              ...previous,
+              students: previous.students.map((item) =>
+                item._id === student._id ? { ...item, photo: null } : item
+              ),
+            }
+          : previous
+      );
+      toast.success("Photo removed");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -342,23 +366,12 @@ export default function AdminStudentsPage() {
           </div>
         ) : (
           data.students.map((student) => {
-            const initial =
-              student.name.trim().charAt(0).toUpperCase() || "?";
             const busy = busyId === student._id;
 
             return (
               <div key={student._id} className="card animate-fade-up space-y-4">
                 <div className="flex items-start gap-3">
-                  <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-display text-lg font-semibold ${
-                      student.isBlocked
-                        ? "bg-red-50 text-danger"
-                        : "bg-brand-50 text-brand-900"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {initial}
-                  </div>
+                  <Avatar name={student.name} photo={student.photo} size="sm" className="h-12 w-12 text-lg" />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -420,7 +433,18 @@ export default function AdminStudentsPage() {
                   </div>
                 </dl>
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end gap-2">
+                  {student.photo && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleRemovePhoto(student)}
+                      className="btn btn-outline min-h-10 px-4 text-sm"
+                    >
+                      {busy && <Spinner />}
+                      Remove photo
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={busy}

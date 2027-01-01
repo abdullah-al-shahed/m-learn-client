@@ -528,9 +528,28 @@ export const avatarText = {
   ],
 };
 
+
+export const photoText = {
+  title: "আমার ছবি",
+  upload: "ছবি দাও",
+  change: "ছবি বদলাও",
+  remove: "ছবি সরাও",
+  orAvatar: "অথবা একটা অবতার বেছে নাও",
+  hint: "ছবিটা ছোট করে পাঠানো হবে, তাই নেট ধীর হলেও সমস্যা নেই।",
+  compressing: "ছবি ছোট করা হচ্ছে…",
+  uploading: "ছবি আপলোড হচ্ছে…",
+  saved: "ছবি সেভ হয়েছে",
+  removed: "ছবি সরানো হয়েছে",
+  failed: "ছবি আপলোড করা যায়নি। আবার চেষ্টা করো।",
+  notImage: "শুধু ছবি (JPG, PNG বা WebP) দাও।",
+  tooBig: "ছবিটা অনেক বড়। ছোট একটা ছবি দাও।",
+  notConfigured: "এখন ছবি আপলোড বন্ধ আছে। পরে চেষ্টা করো।",
+  confirmRemove: "ছবি সরিয়ে দেবে? তখন কার্টুন অবতার দেখা যাবে।",
+};
 export const serverMessages: Record<string, string> = {
   "Add at least one photo of your answer sheet": "জমা দেওয়ার আগে অন্তত একটি ছবি যোগ করো।",
-  "Photo upload is not configured": "ছবি আপলোড এখনো চালু হয়নি। স্যারকে জানাও।",
+  "Photo upload is not configured": photoText.notConfigured,
+  "Invalid photo": "ছবিটা ঠিক নেই, আবার দাও।",
   "Photo limit reached": "সর্বোচ্চ ছবির সীমা পূর্ণ হয়েছে।",
   "This exam does not use typed answers": "এই পরীক্ষায় ছবি দিয়ে উত্তর দিতে হবে।",
   "Your account is blocked. Please contact your teacher.": "তোমার অ্যাকাউন্ট বন্ধ করা আছে। স্যারের সাথে যোগাযোগ করো।",

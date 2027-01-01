@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Save, Shield } from "lucide-react";
+import { ImagePlus, LogOut, Save, Shield, Trash2 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { AVATARS } from "@/lib/avatars";
 import Field from "@/components/Field";
@@ -11,9 +11,10 @@ import Navbar from "@/components/Navbar";
 import PasswordInput from "@/components/PasswordInput";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, friendlyError } from "@/lib/api";
+import { api, ApiError, friendlyError } from "@/lib/api";
+import { compressImage, uploadToCloudinary, type CloudinarySign, ImageUploadError } from "@/lib/imageUpload";
 import type { User } from "@/lib/types";
-import { studentText } from "@/lib/text";
+import { photoText, studentText } from "@/lib/text";
 import { toast } from "sonner";
 
 export default function ProfilePage() {
@@ -24,7 +25,11 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState("");
   const [guardianPhone, setGuardianPhone] = useState("");
   const [avatar, setAvatar] = useState("");
+  const [photo, setPhoto] = useState("");
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState<"idle" | "compressing" | "uploading" | "removing">("idle");
+  const [photoProgress, setPhotoProgress] = useState(0);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -42,6 +47,7 @@ export default function ProfilePage() {
       setPhone(user.phone || "");
       setGuardianPhone(user.guardianPhone || "");
       setAvatar(user.avatar || "");
+      setPhoto(user.photo || "");
     }, 0);
     return () => {
       window.clearTimeout(id);
@@ -63,6 +69,62 @@ export default function ProfilePage() {
       toast.error(friendlyError(err, studentText.loadError));
     } finally {
       setSaving(false);
+    }
+  }
+
+  function photoErrorMessage(err: unknown): string {
+    if (err instanceof ImageUploadError) {
+      if (err.code === "NOT_IMAGE") return photoText.notImage;
+      if (err.code === "TOO_BIG") return photoText.tooBig;
+    }
+    if (err instanceof ApiError && err.message === "Photo upload is not configured") {
+      return photoText.notConfigured;
+    }
+    return friendlyError(err, photoText.failed);
+  }
+
+  async function onPhotoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.currentTarget.value = "";
+    if (!file || !user) return;
+    setPhotoBusy("compressing");
+    setPhotoProgress(0);
+    try {
+      const blob = await compressImage(file, { maxSide: 512, quality: 0.8, square: true });
+      setPhotoBusy("uploading");
+      const sign = await api<CloudinarySign>("/api/auth/photo/sign", { method: "POST" });
+      const uploaded = await uploadToCloudinary(sign, blob, (p) => setPhotoProgress(p), "photo.jpg");
+      const data = await api<{ user: User }>("/api/auth/profile", {
+        method: "PATCH",
+        body: { photo: uploaded.url },
+      });
+      updateUser(data.user);
+      setPhoto(data.user.photo || uploaded.url);
+      toast.success(photoText.saved);
+    } catch (err) {
+      toast.error(photoErrorMessage(err));
+    } finally {
+      setPhotoBusy("idle");
+      setPhotoProgress(0);
+    }
+  }
+
+  async function onRemovePhoto() {
+    if (!user || !photo) return;
+    if (!window.confirm(photoText.confirmRemove)) return;
+    setPhotoBusy("removing");
+    try {
+      const data = await api<{ user: User }>("/api/auth/profile", {
+        method: "PATCH",
+        body: { photo: "" },
+      });
+      updateUser(data.user);
+      setPhoto("");
+      toast.success(photoText.removed);
+    } catch (err) {
+      toast.error(friendlyError(err, photoText.failed));
+    } finally {
+      setPhotoBusy("idle");
     }
   }
 
@@ -107,7 +169,7 @@ export default function ProfilePage() {
       <Navbar />
       <main className="mx-auto min-h-[70vh] max-w-3xl px-4 py-6 sm:px-5 sm:py-8">
         <div className="mb-6 flex items-center gap-4">
-          <Avatar name={name || user.name} avatar={avatar} size="lg" />
+          <Avatar name={name || user.name} avatar={avatar} photo={photo} size="lg" />
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-ink">{studentText.profile.title}</h1>
             <p className="truncate text-sm text-muted">{user.email}</p>
@@ -121,8 +183,52 @@ export default function ProfilePage() {
 
         <div className="space-y-6">
           <form onSubmit={onSaveProfile} className="card space-y-5">
+            <div className="space-y-3">
+              <p className="text-sm font-semibold text-ink">{photoText.title}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={onPhotoFileChange}
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline min-h-11"
+                  disabled={photoBusy !== "idle"}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  <ImagePlus size={16} />
+                  {photo ? photoText.change : photoText.upload}
+                </button>
+                {photo && (
+                  <button
+                    type="button"
+                    className="btn btn-outline min-h-11 border-red-200 text-danger hover:bg-red-50"
+                    disabled={photoBusy !== "idle"}
+                    onClick={onRemovePhoto}
+                  >
+                    <Trash2 size={16} />
+                    {photoText.remove}
+                  </button>
+                )}
+                {photoBusy !== "idle" && (
+                  <span className="inline-flex items-center gap-2 text-sm text-muted">
+                    <Spinner className="h-4 w-4" />
+                    {photoBusy === "compressing"
+                      ? photoText.compressing
+                      : photoBusy === "uploading"
+                        ? `${photoText.uploading} ${photoProgress}%`
+                        : photoText.remove}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted">{photoText.hint}</p>
+            </div>
+
             <div>
-              <p className="text-sm font-semibold text-ink">{studentText.profile.chooseAvatar}</p>
+              <p className="text-sm font-semibold text-ink">{photoText.orAvatar}</p>
               <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-6">
                 {AVATARS.map((item) => {
                   const selected = avatar === item.id;

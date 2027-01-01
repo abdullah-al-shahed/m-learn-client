@@ -9,6 +9,7 @@ export type User = {
   studentId?: string;
   guardianPhone?: string;
   avatar?: string;
+  photo?: string;
 };
 
 export type SignUpData = {
@@ -27,6 +28,7 @@ export type Course = {
   fee: number;
   description: string;
   image: string;
+  coverUrl?: string;
   status: "active" | "closed";
 };
 
@@ -233,6 +235,7 @@ export type StudentRow = {
   phone: string;
   guardianPhone: string | null;
   email: string | null;
+  photo?: string | null;
   isBlocked: boolean;
   blockedReason: string | null;
   blockedAt: string | null;

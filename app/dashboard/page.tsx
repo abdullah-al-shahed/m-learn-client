@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -213,7 +213,7 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <p className="min-w-0 line-clamp-2 break-words text-base font-bold text-ink">
-                {result.exam?.title ?? "—"}
+                {result.exam?.title ?? "â€”"}
               </p>
               {(result.kind ?? result.exam?.kind ?? "mcq") === "written" && (
                 <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
@@ -223,7 +223,7 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="text-lg font-bold text-brand-800">
-                {result.score ?? "—"}
+                {result.score ?? "â€”"}
                 <span className="text-sm font-medium text-muted">
                   {resultText.scoreSuffix(result.totalMarks)}
                 </span>
@@ -421,14 +421,14 @@ export default function DashboardPage() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8">
         <section className="min-w-0 w-full rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-sm sm:p-7">
           <div className="flex min-w-0 items-center gap-4">
-            <Avatar name={user.name} avatar={user.avatar} size="lg" className="shrink-0 ring-4 ring-white/20" />
+            <Avatar name={user.name} avatar={user.avatar} photo={user.photo} size="lg" className="shrink-0 ring-4 ring-white/20" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-blue-100">{studentText.greeting(firstName)}</p>
               <h1 className="mt-1 break-words text-2xl font-bold sm:text-3xl">{user.name}</h1>
               <div className="mt-2 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-blue-50">
                 <span className="shrink-0 text-blue-100">{studentText.studentId}:</span>
                 <span className="min-w-0 break-all font-semibold tracking-wide text-white">
-                  {user.studentId || "—"}
+                  {user.studentId || "â€”"}
                 </span>
               </div>
             </div>

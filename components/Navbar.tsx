@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -113,7 +113,7 @@ export default function Navbar() {
                   href="/profile"
                   className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-3 transition hover:border-brand-200 hover:bg-brand-50"
                 >
-                  <Avatar name={user.name} avatar={user.avatar} size="sm" />
+                  <Avatar name={user.name} avatar={user.avatar} photo={user.photo} size="sm" />
                   <span className="max-w-28 truncate text-sm font-semibold text-brand-900">
                     {user.name.split(" ")[0] || user.name}
                   </span>
@@ -134,7 +134,7 @@ export default function Navbar() {
           <div className="flex shrink-0 items-center gap-2 md:hidden">
             {showMobileAvatar && (
               <Link href="/profile" aria-label={studentText.profile.title} className="shrink-0 rounded-full">
-                <Avatar name={user.name} avatar={user.avatar} size="sm" />
+                <Avatar name={user.name} avatar={user.avatar} photo={user.photo} size="sm" />
               </Link>
             )}
             <button
@@ -221,7 +221,7 @@ export default function Navbar() {
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-3 rounded-xl border border-line bg-white px-3 py-3"
                   >
-                    <Avatar name={user.name} avatar={user.avatar} size="sm" />
+                    <Avatar name={user.name} avatar={user.avatar} photo={user.photo} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-brand-900">{user.name}</p>
                       <p className="text-xs text-muted">{studentText.profile.title}</p>

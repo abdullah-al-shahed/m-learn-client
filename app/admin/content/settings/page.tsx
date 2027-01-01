@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/Field";
+import ImageUrlField from "@/components/admin/ImageUrlField";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { normalizeStoredSettings } from "@/lib/content";
@@ -185,7 +186,6 @@ export default function AdminSettingsPage() {
   const [retryKey, setRetryKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [photoPreviewOk, setPhotoPreviewOk] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -195,7 +195,6 @@ export default function AdminSettingsPage() {
         if (cancelled) return;
         // Raw stored values: empty stays empty, client falls back to Bengali defaults.
         setSettings(normalizeStoredSettings(data.settings));
-        setPhotoPreviewOk(true);
         setError("");
       } catch (err) {
         if (cancelled) return;
@@ -373,7 +372,6 @@ export default function AdminSettingsPage() {
         body: payload,
       });
       setSettings(normalizeStoredSettings(data.settings));
-      setPhotoPreviewOk(true);
       toast.success("Settings saved");
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "Could not save settings";
@@ -465,25 +463,29 @@ export default function AdminSettingsPage() {
                 placeholder={TEXT_DEFAULTS.tagline}
               />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Logo image URL" htmlFor="logoUrl" hint={IMAGE_HELP}>
-                <input
-                  id="logoUrl"
-                  className="input"
-                  value={form.logoUrl}
-                  onChange={(e) => update("logoUrl", e.target.value)}
-                  placeholder="https://..."
-                />
-              </Field>
-              <Field label="Hero image URL" htmlFor="heroImageUrl" hint={IMAGE_HELP}>
-                <input
-                  id="heroImageUrl"
-                  className="input"
-                  value={form.heroImageUrl}
-                  onChange={(e) => update("heroImageUrl", e.target.value)}
-                  placeholder="https://..."
-                />
-              </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <ImageUrlField
+                label="Logo image URL"
+                htmlFor="logoUrl"
+                value={form.logoUrl}
+                onChange={(v) => update("logoUrl", v)}
+                placeholder="https://..."
+                hint={IMAGE_HELP}
+                previewShape="square"
+                compress={{ maxSide: 512, quality: 0.9, keepPng: true }}
+                filename="site-logo.png"
+              />
+              <ImageUrlField
+                label="Hero image URL"
+                htmlFor="heroImageUrl"
+                value={form.heroImageUrl}
+                onChange={(v) => update("heroImageUrl", v)}
+                placeholder="https://..."
+                hint={IMAGE_HELP}
+                previewShape="video"
+                compress={{ maxSide: 1600, quality: 0.8 }}
+                filename="site-hero.jpg"
+              />
             </div>
           </SectionCard>
 
@@ -763,34 +765,17 @@ export default function AdminSettingsPage() {
                 placeholder="A short introduction for students and parents."
               />
             </div>
-            <Field
+            <ImageUrlField
               label="Photo URL"
               htmlFor="teacherPhoto"
-              hint="A full https:// link to a photo. Leave empty to hide."
-            >
-              <input
-                id="teacherPhoto"
-                className="input"
-                value={form.teacher.photoUrl}
-                onChange={(e) => {
-                  setPhotoPreviewOk(true);
-                  updateNested("teacher", "photoUrl", e.target.value);
-                }}
-                placeholder="https://..."
-              />
-            </Field>
-            {form.teacher.photoUrl.trim() && photoPreviewOk && (
-              <div className="flex items-center gap-4 rounded-xl border border-line bg-canvas p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={form.teacher.photoUrl.trim()}
-                  alt="Teacher preview"
-                  className="h-20 w-20 rounded-xl object-cover bg-slate-100"
-                  onError={() => setPhotoPreviewOk(false)}
-                />
-                <p className="text-sm text-muted">Photo preview</p>
-              </div>
-            )}
+              value={form.teacher.photoUrl}
+              onChange={(v) => updateNested("teacher", "photoUrl", v)}
+              placeholder="https://..."
+              hint="A full https:// link to a photo. Leave empty to hide. You can also upload a photo."
+              previewShape="square"
+              compress={{ maxSide: 1000, quality: 0.8 }}
+              filename="teacher-photo.jpg"
+            />
           </SectionCard>
 
           <SectionCard
