@@ -17,9 +17,13 @@ const TYPES: { value: QuestionType; label: string }[] = [
 export default function QuestionForm({
   examId,
   onAdded,
+  locked = false,
+  onLocked,
 }: {
   examId: string;
   onAdded: () => void;
+  locked?: boolean;
+  onLocked?: (message: string) => void;
 }) {
   const [type, setType] = useState<QuestionType>("mcq");
   const [text, setText] = useState("");
@@ -81,7 +85,13 @@ export default function QuestionForm({
       setModelAnswer("");
       onAdded();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      const msg = err instanceof ApiError ? err.message : "Something went wrong";
+      setError(msg);
+      if (err instanceof ApiError && err.status === 409 && err.code === "EXAM_LOCKED") {
+        onLocked?.(msg);
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -231,7 +241,11 @@ export default function QuestionForm({
         </div>
       )}
 
-      <button type="submit" disabled={submitting} className="btn btn-primary w-full sm:w-auto">
+      <button
+        type="submit"
+        disabled={submitting || locked}
+        className="btn btn-primary w-full sm:w-auto disabled:cursor-not-allowed disabled:opacity-50"
+      >
         {submitting ? (
           <>
             <Spinner /> Adding...

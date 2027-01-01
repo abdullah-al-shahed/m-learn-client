@@ -10,6 +10,7 @@ export type User = {
   guardianPhone?: string;
   avatar?: string;
   photo?: string;
+  mustChangePassword?: boolean;
 };
 
 export type SignUpData = {
@@ -231,6 +232,7 @@ export type AdminCourse = Course & {
 export type StudentRow = {
   _id: string;
   studentId: string | null;
+  role?: Role;
   name: string;
   phone: string;
   guardianPhone: string | null;
@@ -242,6 +244,47 @@ export type StudentRow = {
   lastActiveAt: string | null;
   isOnline: boolean;
   createdAt: string;
+};
+
+export type ExamUsage = {
+  questions: number;
+  attempts: number;
+  submitted: number;
+  inProgress: number;
+  photos: number;
+};
+
+export type ExamDeleteResponse = {
+  message: string;
+  deleted: {
+    questions: number;
+    attempts: number;
+    photos: number;
+  };
+  cloudinary?: {
+    deleted: number;
+    failed: number;
+  };
+};
+
+export type StudentUsage = {
+  attempts: number;
+  photos: number;
+  enrollments: number;
+  hasProfilePhoto: boolean;
+};
+
+export type StudentDeleteResponse = {
+  message: string;
+  deleted: {
+    attempts: number;
+    photos: number;
+    enrollments: number;
+  };
+  cloudinary?: {
+    deleted: number;
+    failed: number;
+  };
 };
 
 export type StudentsResponse = {

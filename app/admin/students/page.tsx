@@ -1,13 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Search, Users, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Key,
+  MessageCircle,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
+import DeleteStudentModal from "@/components/admin/DeleteStudentModal";
 import Avatar from "@/components/Avatar";
 import Modal from "@/components/Modal";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime, timeAgo } from "@/lib/format";
+import { resetMessage } from "@/lib/text";
+import { waLink } from "@/lib/whatsapp";
 import type { StudentRow, StudentsResponse } from "@/lib/types";
 
 type Status = "all" | "active" | "blocked";
@@ -115,6 +130,173 @@ function ActionModal({
   );
 }
 
+type ResetPasswordResponse = {
+  temporaryPassword: string;
+  student: {
+    _id: string;
+    studentId?: string | null;
+    name: string;
+    phone: string;
+  };
+};
+
+async function copyText(value: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall back to execCommand below
+    }
+  }
+  if (typeof document === "undefined") return false;
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    textarea.style.pointerEvents = "none";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function ResetPasswordConfirmModal({
+  student,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  student: StudentRow;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Modal title="Reset password" onClose={onClose}>
+      <div className="min-w-0 space-y-5">
+        <p className="break-words text-sm leading-relaxed text-muted">
+          Generate a new temporary password for{" "}
+          <strong className="text-ink">{student.name}</strong>? Their current
+          password will stop working.
+        </p>
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="btn btn-outline w-full sm:w-auto"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="btn btn-primary w-full sm:w-auto"
+          >
+            {busy && <Spinner />}
+            Reset password
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function TemporaryPasswordModal({
+  result,
+  onClose,
+}: {
+  result: ResetPasswordResponse;
+  onClose: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const whatsappHref = waLink(
+    result.student.phone,
+    resetMessage(result.student.name, result.temporaryPassword)
+  );
+
+  async function handleCopy() {
+    const ok = await copyText(result.temporaryPassword);
+    if (ok) {
+      setCopied(true);
+      toast.success("Password copied");
+    } else {
+      toast.error("Could not copy password");
+    }
+  }
+
+  return (
+    <Modal title="Temporary password" onClose={onClose}>
+      <div className="min-w-0 space-y-4">
+        <div className="min-w-0 text-sm text-muted">
+          <p className="break-words font-semibold text-ink">
+            {result.student.name}
+          </p>
+          <p className="mt-0.5 break-all">{result.student.phone}</p>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-slate-50 px-3 py-4 text-center sm:px-4">
+          <p className="select-all break-all font-mono text-2xl font-bold tracking-widest text-brand-900 sm:text-3xl">
+            {result.temporaryPassword}
+          </p>
+        </div>
+
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+          <p className="min-w-0 break-words leading-relaxed">
+            Shown only once. Write it down or send it now.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="btn btn-outline w-full"
+          >
+            {copied ? (
+              <Check size={18} className="shrink-0 text-success" />
+            ) : (
+              <Copy size={18} className="shrink-0" />
+            )}
+            <span>{copied ? "Copied" : "Copy password"}</span>
+          </button>
+
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary w-full"
+            >
+              <MessageCircle size={18} className="shrink-0" />
+              <span>Send via WhatsApp</span>
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn btn-outline w-full"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function AdminStudentsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -128,6 +310,11 @@ export default function AdminStudentsPage() {
     student: StudentRow;
     blocked: boolean;
   } | null>(null);
+  const [resetTarget, setResetTarget] = useState<StudentRow | null>(null);
+  const [resetResult, setResetResult] = useState<ResetPasswordResponse | null>(
+    null
+  );
+  const [deleteTarget, setDeleteTarget] = useState<StudentRow | null>(null);
 
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -260,6 +447,24 @@ export default function AdminStudentsPage() {
           : previous
       );
       toast.success("Photo removed");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleConfirmResetPassword() {
+    if (!resetTarget) return;
+    const student = resetTarget;
+    setBusyId(student._id);
+    try {
+      const result = await api<ResetPasswordResponse>(
+        `/api/admin/students/${student._id}/reset-password`,
+        { method: "POST" }
+      );
+      setResetTarget(null);
+      setResetResult(result);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Something went wrong");
     } finally {
@@ -434,6 +639,15 @@ export default function AdminStudentsPage() {
                 </dl>
 
                 <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setResetTarget(student)}
+                    className="btn btn-outline min-h-10 px-4 text-sm"
+                  >
+                    <Key size={16} className="shrink-0" />
+                    Reset password
+                  </button>
                   {student.photo && (
                     <button
                       type="button"
@@ -456,6 +670,17 @@ export default function AdminStudentsPage() {
                     {busy && <Spinner />}
                     {student.isBlocked ? "Unblock" : "Block"}
                   </button>
+                  {student.role !== "admin" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setDeleteTarget(student)}
+                      className="btn btn-outline min-h-10 border-red-200 px-4 text-sm text-danger hover:border-danger hover:bg-red-50"
+                    >
+                      <Trash2 size={16} className="shrink-0" />
+                      Delete student
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -500,6 +725,51 @@ export default function AdminStudentsPage() {
             if (!busyId) setAction(null);
           }}
           onConfirm={handleConfirm}
+        />
+      )}
+
+      {resetTarget && (
+        <ResetPasswordConfirmModal
+          student={resetTarget}
+          busy={busyId === resetTarget._id}
+          onClose={() => {
+            if (!busyId) setResetTarget(null);
+          }}
+          onConfirm={handleConfirmResetPassword}
+        />
+      )}
+
+      {resetResult && (
+        <TemporaryPasswordModal
+          result={resetResult}
+          onClose={() => setResetResult(null)}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteStudentModal
+          student={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onBlockInstead={() => {
+            const target = deleteTarget;
+            setDeleteTarget(null);
+            setAction({ student: target, blocked: true });
+          }}
+          onDeleted={() => {
+            const removedId = deleteTarget._id;
+            setDeleteTarget(null);
+            setData((previous) =>
+              previous
+                ? {
+                    ...previous,
+                    students: previous.students.filter(
+                      (item) => item._id !== removedId
+                    ),
+                    total: Math.max(0, previous.total - 1),
+                  }
+                : previous
+            );
+          }}
         />
       )}
     </div>

@@ -1,9 +1,16 @@
-export function waLink(value: string): string {
+export function waLink(value: string, text?: string): string {
   const raw = value.trim();
   if (!raw) return "";
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const digits = raw.replace(/[^\d]/g, "");
-  if (!digits) return "";
-  const normalized = digits.startsWith("0") ? `88${digits}` : digits;
-  return `https://wa.me/${normalized}`;
+  let base = "";
+  if (/^https?:\/\//i.test(raw)) {
+    base = raw;
+  } else {
+    const digits = raw.replace(/[^\d]/g, "");
+    if (!digits) return "";
+    const normalized = digits.startsWith("0") ? `88${digits}` : digits;
+    base = `https://wa.me/${normalized}`;
+  }
+  if (!text) return base;
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}text=${encodeURIComponent(text)}`;
 }

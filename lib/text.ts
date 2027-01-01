@@ -182,18 +182,18 @@ export const guideSections = [
   },
   {
     id: "written",
-    title: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be \u09a6\u09c7\u0993\u09af\u09bc\u09be",
+    title: "লিখিত পরীক্ষা দেওয়া",
     steps: [
-      { title: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be\u09af\u09bc \u09a2\u09cb\u0995\u09cb", body: "\u09b8\u09be\u0987\u09a1\u09ac\u09be\u09b0 \u09ac\u09be \u09a1\u09cd\u09af\u09be\u09b6\u09ac\u09cb\u09b0\u09cd\u09a1 \u09a5\u09c7\u0995\u09c7 \"\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be\"-\u09a4\u09c7 \u099f\u09cd\u09af\u09be\u09aa \u0995\u09b0\u09cb\u0964" },
-      { title: "\u09b6\u09c1\u09b0\u09c1 \u0995\u09b0\u09cb", body: "\"\u09b6\u09c1\u09b0\u09c1 \u0995\u09b0\u09cb\" \u099a\u09be\u09aa\u09b2\u09c7 \u09b8\u09ae\u09af\u09bc \u0997\u09cb\u09a8\u09be \u09b6\u09c1\u09b0\u09c1 \u09b9\u09ac\u09c7 \u0986\u09b0 \u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u09aa\u09a4\u09cd\u09b0 \u0996\u09cb\u09b2\u09be\u09b0 \u09ac\u09cb\u09a4\u09be\u09ae \u0986\u09b8\u09ac\u09c7\u0964" },
-      { title: "\u0996\u09be\u09a4\u09be\u09af\u09bc \u09b2\u09c7\u0996\u09cb", body: "\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8\u09aa\u09a4\u09cd\u09b0 \u09a6\u09c7\u0996\u09c7 \u0996\u09be\u09a4\u09be\u09af\u09bc \u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c7\u0996\u09cb\u0964" },
-      { title: "\u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09cb", body: "\"\u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09cb\" \u099a\u09c7\u09aa\u09c7 \u09aa\u09cd\u09b0\u09a4\u09bf\u099f\u09bf \u09aa\u09be\u09a4\u09be\u09b0 \u09aa\u09b0\u09bf\u09b7\u09cd\u0995\u09be\u09b0 \u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09cb\u0964 \u099b\u09ac\u09bf \u09a8\u09bf\u099c\u09c7 \u09a8\u09bf\u099c\u09c7\u0987 \u099b\u09cb\u099f \u09b9\u09af\u09bc\u09c7 \u0986\u09aa\u09b2\u09cb\u09a1 \u09b9\u09ac\u09c7\u0964" },
-      { title: "\u099c\u09ae\u09be \u09a6\u09be\u0993", body: "\u09b8\u09ac \u099b\u09ac\u09bf\u09a4\u09c7 \"\u09b8\u09c7\u09ad \u09b9\u09af\u09bc\u09c7\u099b\u09c7\" \u09a6\u09c7\u0996\u09be\u09b2\u09c7 \"\u099c\u09ae\u09be \u09a6\u09be\u0993\" \u099a\u09be\u09aa\u09cb\u0964" },
+      { title: "লিখিত পরীক্ষায় ঢোকো", body: "সাইডবার বা ড্যাশবোর্ড থেকে \"লিখিত পরীক্ষা\"-তে ট্যাপ করো।" },
+      { title: "শুরু করো", body: "\"শুরু করো\" চাপলে সময় গোনা শুরু হবে আর প্রশ্নপত্র খোলার বোতাম আসবে।" },
+      { title: "খাতায় লেখো", body: "প্রশ্নপত্র দেখে খাতায় উত্তর লেখো।" },
+      { title: "ছবি তোলো", body: "\"ছবি তোলো\" চেপে প্রতিটি পাতার পরিষ্কার ছবি তোলো। ছবি নিজে নিজেই ছোট হয়ে আপলোড হবে।" },
+      { title: "জমা দাও", body: "সব ছবিতে \"সেভ হয়েছে\" দেখালে \"জমা দাও\" চাপো।" },
     ],
     tips: [
-      "\u099b\u09ac\u09bf \u09a4\u09cb\u09b2\u09be\u09b0 \u09b8\u09ae\u09af\u09bc \u09aa\u09be\u09a4\u09be\u09af\u09bc \u09ad\u09be\u09b2\u09cb \u0986\u09b2\u09cb \u09b0\u09be\u0996\u09cb, \u09af\u09c7\u09a8 \u09b2\u09c7\u0996\u09be \u09aa\u09b0\u09bf\u09b7\u09cd\u0995\u09be\u09b0 \u09a6\u09c7\u0996\u09be \u09af\u09be\u09af\u09bc\u0964",
-      "\u099c\u09ae\u09be \u09a6\u09c7\u0993\u09af\u09bc\u09be\u09b0 \u09aa\u09b0 \u099b\u09ac\u09bf \u09ac\u09a6\u09b2\u09be\u09a8\u09cb \u09af\u09be\u09ac\u09c7 \u09a8\u09be\u0964",
-      "\u09b8\u09cd\u09af\u09be\u09b0 \u09a8\u09ae\u09cd\u09ac\u09b0 \u09a6\u09bf\u09b2\u09c7 \u09ab\u09b2\u09be\u09ab\u09b2\u09c7 \u09a6\u09c7\u0996\u09a4\u09c7 \u09aa\u09be\u09b0\u09ac\u09c7\u0964",
+      "ছবি তোলার সময় পাতায় ভালো আলো রাখো, যেন লেখা পরিষ্কার দেখা যায়।",
+      "জমা দেওয়ার পর ছবি বদলানো যাবে না।",
+      "স্যার নম্বর দিলে ফলাফলে দেখতে পারবে।",
     ],
   },
   {
@@ -236,6 +236,16 @@ export const guideSections = [
       { title: "পাসওয়ার্ড বদলাও", body: "নিচের অংশে বর্তমান ও নতুন পাসওয়ার্ড লিখে বোতাম চাপো।" },
     ],
     tips: ["তোমার পাসওয়ার্ড অন্য কাউকে বোলো না।"],
+  },
+  {
+    id: "password",
+    title: "পাসওয়ার্ড ভুলে গেলে",
+    steps: [
+      { title: "সাইন ইন পেজে যাও", body: "সাইন ইন পেজে “পাসওয়ার্ড ভুলে গেছ?” চাপো। স্যারকে জানালে তিনি নতুন পাসওয়ার্ড দেবেন।" },
+    ],
+    tips: [
+      "স্যার দেওয়া পাসওয়ার্ড দিয়ে সাইন ইন করার পর নিজের পছন্দের নতুন পাসওয়ার্ড বানিয়ে নেবে।",
+    ],
   },
 ];
 
@@ -306,13 +316,13 @@ export const commonText = {
 
 
 export const examTabsText = {
-  mcq: "MCQ \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
-  written: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
-  mcqTitle: "MCQ \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
-  mcqEmpty: "\u098f\u0996\u09a8 \u0995\u09cb\u09a8\u09cb MCQ \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be \u09a8\u09c7\u0987\u0964 \u098f\u0995\u099f\u09c1 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u09a6\u09c7\u0996\u09cb\u0964",
-  writtenTitle: "\u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be",
-  writtenSubtitle: "\u0996\u09be\u09a4\u09be\u09af\u09bc \u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09bf\u0996\u09c7 \u099b\u09ac\u09bf \u09a4\u09c1\u09b2\u09c7 \u099c\u09ae\u09be \u09a6\u09be\u0993\u0964",
-  writtenEmpty: "\u098f\u0996\u09a8 \u0995\u09cb\u09a8\u09cb \u09b2\u09bf\u0996\u09bf\u09a4 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be \u09a8\u09c7\u0987\u0964 \u098f\u0995\u099f\u09c1 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u09a6\u09c7\u0996\u09cb\u0964",
+  mcq: "MCQ পরীক্ষা",
+  written: "লিখিত পরীক্ষা",
+  mcqTitle: "MCQ পরীক্ষা",
+  mcqEmpty: "এখন কোনো MCQ পরীক্ষা নেই। একটু পরে আবার দেখো।",
+  writtenTitle: "লিখিত পরীক্ষা",
+  writtenSubtitle: "খাতায় উত্তর লিখে ছবি তুলে জমা দাও।",
+  writtenEmpty: "এখন কোনো লিখিত পরীক্ষা নেই। একটু পরে আবার দেখো।",
 };
 
 export const examListText = {
@@ -529,6 +539,48 @@ export const avatarText = {
 };
 
 
+
+export const forgotText = {
+  link: "পাসওয়ার্ড ভুলে গেছ?",
+  title: "পাসওয়ার্ড ভুলে গেছ?",
+  intro: "চিন্তা করো না! স্যারকে জানালেই তিনি তোমাকে একটা নতুন পাসওয়ার্ড দিয়ে দেবেন।",
+  step1: "নিচে তোমার নাম ও ফোন নম্বর লেখো।",
+  step2: "“স্যারকে জানাও” বাটনে চাপ দাও। WhatsApp খুলবে।",
+  step3: "স্যার নতুন পাসওয়ার্ড পাঠালে সেটা দিয়ে সাইন ইন করো। তারপর নিজের পছন্দের একটা পাসওয়ার্ড বানিয়ে নেবে।",
+  nameLabel: "তোমার নাম",
+  phoneLabel: "যে ফোন নম্বর দিয়ে সাইন ইন করো",
+  button: "স্যারকে জানাও",
+  required: "নাম আর ফোন নম্বর দুটোই লেখো।",
+  noWhatsapp: "স্যারের WhatsApp নম্বর এখনো দেওয়া হয়নি। স্যারকে সরাসরি বলো।",
+  back: "সাইন ইনে ফিরে যাও",
+  messageTemplate: "আসসালামু আলাইকুম স্যার, আমি {name}। আমার ফোন নম্বর {phone}। আমি পাসওয়ার্ড ভুলে গেছি। দয়া করে নতুন পাসওয়ার্ড দিন।",
+  resetMessageTemplate: "আসসালামু আলাইকুম {name}। তোমার নতুন সাময়িক পাসওয়ার্ড: {password}। এটা দিয়ে সাইন ইন করো, তারপর নিজের পছন্দের একটা নতুন পাসওয়ার্ড বানিয়ে নেবে। – Mamun's Learning Academy",
+};
+
+export function forgotMessage(name: string, phone: string): string {
+  return forgotText.messageTemplate
+    .replace("{name}", name)
+    .replace("{phone}", phone);
+}
+
+export function resetMessage(name: string, password: string): string {
+  return forgotText.resetMessageTemplate
+    .replace("{name}", name)
+    .replace("{password}", password);
+}
+
+export const changePasswordText = {
+  title: "নতুন পাসওয়ার্ড বানাও",
+  intro: "স্যার তোমাকে একটা সাময়িক পাসওয়ার্ড দিয়েছেন। এখন নিজের পছন্দের একটা পাসওয়ার্ড বানিয়ে নাও।",
+  currentLabel: "সাময়িক পাসওয়ার্ড (যেটা স্যার দিয়েছেন)",
+  newLabel: "নতুন পাসওয়ার্ড",
+  confirmLabel: "নতুন পাসওয়ার্ড আবার লেখো",
+  tip: "মনে রাখার মতো, কিন্তু অন্য কেউ আন্দাজ করতে পারবে না এমন পাসওয়ার্ড দাও।",
+  mismatch: "দুটো পাসওয়ার্ড মিলছে না।",
+  button: "পাসওয়ার্ড সেভ করো",
+  saved: "পাসওয়ার্ড বদলে গেছে",
+  signOut: "বের হও",
+};
 export const photoText = {
   title: "আমার ছবি",
   upload: "ছবি দাও",
@@ -549,6 +601,7 @@ export const photoText = {
 export const serverMessages: Record<string, string> = {
   "Add at least one photo of your answer sheet": "জমা দেওয়ার আগে অন্তত একটি ছবি যোগ করো।",
   "Photo upload is not configured": photoText.notConfigured,
+  "New password must be different": "নতুন পাসওয়ার্ড আগেরটার মতো হতে পারবে না।",
   "Invalid photo": "ছবিটা ঠিক নেই, আবার দাও।",
   "Photo limit reached": "সর্বোচ্চ ছবির সীমা পূর্ণ হয়েছে।",
   "This exam does not use typed answers": "এই পরীক্ষায় ছবি দিয়ে উত্তর দিতে হবে।",

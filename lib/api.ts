@@ -7,11 +7,18 @@ const TOKEN_KEY = "mla_token";
 export class ApiError extends Error {
   status: number;
   code?: string;
+  data?: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    data?: Record<string, unknown>
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -83,7 +90,8 @@ export async function api<T>(
     const error = new ApiError(
       data.message || commonText.somethingWentWrong,
       res.status,
-      code
+      code,
+      data && typeof data === "object" ? (data as Record<string, unknown>) : undefined
     );
 
     // A blocked account loses its token and is sent to the blocked page.
@@ -94,6 +102,18 @@ export async function api<T>(
         // Full navigation is intentional here: it clears in-memory auth state too
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/blocked");
+      }
+    } else if (
+      res.status === 401 &&
+      token &&
+      path !== "/api/auth/password" &&
+      (data.message === "User no longer exists" ||
+        data.message === "Invalid or expired token" ||
+        data.message === "Not signed in")
+    ) {
+      tokenStore.clear();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("mla:unauthorized"));
       }
     }
 

@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { ArrowLeft, ExternalLink, Trash2, Trophy } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, ExternalLink, Info, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
+import DeleteExamModal from "@/components/admin/DeleteExamModal";
 import QuestionForm from "@/components/admin/QuestionForm";
 import { api, ApiError } from "@/lib/api";
 import { examCourseLabel, formatDateTime } from "@/lib/format";
-import type { Exam, Question } from "@/lib/types";
+import type { Exam, ExamUsage, Question } from "@/lib/types";
 
 const TYPE_LABEL = {
   mcq: "MCQ",
@@ -27,12 +28,16 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 
 export default function AdminExamDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
 
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [usage, setUsage] = useState<ExamUsage | null>(null);
+  const [lockAlert, setLockAlert] = useState("");
 
   const isWritten = (exam?.kind ?? "mcq") === "written";
 
@@ -60,6 +65,14 @@ export default function AdminExamDetailPage() {
           `/api/exams/${id}/questions`,
         );
         if (!cancelled) setQuestions(questionData.questions);
+
+        // Fetch usage once when opening the questions editor; ignore failures
+        try {
+          const usageData = await api<ExamUsage>(`/api/exams/${id}/usage`);
+          if (!cancelled) setUsage(usageData);
+        } catch {
+          // Skip locked banner if usage cannot be loaded
+        }
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof ApiError ? err.message : "Could not load the exam");
@@ -87,17 +100,29 @@ export default function AdminExamDetailPage() {
   async function handleDelete(question: Question) {
     if (!window.confirm("Delete this question?")) return;
     setDeletingId(question._id);
+    setLockAlert("");
     try {
       await api(`/api/exams/${id}/questions/${question._id}`, { method: "DELETE" });
       toast.success("Question deleted");
       reload();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong");
+      const msg = err instanceof ApiError ? err.message : "Something went wrong";
+      if (err instanceof ApiError && err.status === 409 && err.code === "EXAM_LOCKED") {
+        setLockAlert(msg);
+        setUsage((prev) =>
+          prev
+            ? { ...prev, attempts: Math.max(prev.attempts, 1) }
+            : { questions: (questions ?? []).length, attempts: 1, submitted: 0, inProgress: 0, photos: 0 }
+        );
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setDeletingId(null);
     }
   }
 
+  const questionsLocked = (usage?.attempts ?? 0) > 0;
   const totalMarks = (questions ?? []).reduce((sum, q) => sum + q.marks, 0);
 
   return (
@@ -124,23 +149,32 @@ export default function AdminExamDetailPage() {
         </div>
       ) : (
         <>
-          <div className="mt-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-bold text-ink">{exam.title}</h1>
-              <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
-                {isWritten ? "Written" : "MCQ"}
-              </span>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  exam.isPublished ? "bg-green-100 text-success" : "bg-slate-100 text-muted"
-                }`}
-              >
-                {exam.isPublished ? "Published" : "Draft"}
-              </span>
+          <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="break-words text-2xl font-bold text-ink">{exam.title}</h1>
+                <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
+                  {isWritten ? "Written" : "MCQ"}
+                </span>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    exam.isPublished ? "bg-green-100 text-success" : "bg-slate-100 text-muted"
+                  }`}
+                >
+                  {exam.isPublished ? "Published" : "Draft"}
+                </span>
+              </div>
+              <p className="mt-1 break-words text-muted">
+                {examCourseLabel(exam)} · {formatDateTime(exam.startAt)} → {formatDateTime(exam.endAt)}
+              </p>
             </div>
-            <p className="mt-1 text-muted">
-              {examCourseLabel(exam)} · {formatDateTime(exam.startAt)} → {formatDateTime(exam.endAt)}
-            </p>
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="btn btn-outline shrink-0 border-red-200 text-danger hover:border-danger hover:bg-red-50"
+            >
+              <Trash2 size={18} /> Delete exam
+            </button>
           </div>
 
           {isWritten ? (
@@ -190,8 +224,47 @@ export default function AdminExamDetailPage() {
               </dl>
             </div>
           ) : (
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
-              <QuestionForm examId={id} onAdded={reload} />
+            <div className="mt-6 space-y-4">
+              {questionsLocked && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-blue-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
+                  <Info size={18} className="mt-0.5 shrink-0" />
+                  <p className="min-w-0 break-words leading-relaxed">
+                    Students have already taken this exam: questions cannot be
+                    added or removed, and the correct answer, marks and options
+                    are locked. You can still fix typos in the text.
+                  </p>
+                </div>
+              )}
+
+              {lockAlert && (
+                <div
+                  role="alert"
+                  className="break-words rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+                >
+                  {lockAlert}
+                </div>
+              )}
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <QuestionForm
+                  examId={id}
+                  onAdded={reload}
+                  locked={questionsLocked}
+                  onLocked={(msg) => {
+                    setLockAlert(msg);
+                    setUsage((prev) =>
+                      prev
+                        ? { ...prev, attempts: Math.max(prev.attempts, 1) }
+                        : {
+                            questions: (questions ?? []).length,
+                            attempts: 1,
+                            submitted: 0,
+                            inProgress: 0,
+                            photos: 0,
+                          }
+                    );
+                  }}
+                />
 
               <div>
                 <div className="mb-3 flex items-center justify-between">
@@ -218,14 +291,16 @@ export default function AdminExamDetailPage() {
                             </span>
                             <p className="font-medium text-ink">{question.text}</p>
                           </div>
-                          <button
-                            onClick={() => handleDelete(question)}
-                            disabled={deletingId === question._id}
-                            aria-label="Delete question"
-                            className="shrink-0 rounded-lg p-2 text-muted hover:bg-red-50 hover:text-danger disabled:opacity-50"
-                          >
-                            <Trash2 size={18} />
-                          </button>
+                          {!questionsLocked && (
+                            <button
+                              onClick={() => handleDelete(question)}
+                              disabled={deletingId === question._id}
+                              aria-label="Delete question"
+                              className="shrink-0 rounded-lg p-2 text-muted hover:bg-red-50 hover:text-danger disabled:opacity-50"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          )}
                         </div>
 
                         {question.type === "mcq" && (
@@ -273,9 +348,21 @@ export default function AdminExamDetailPage() {
                   </ol>
                 )}
               </div>
+              </div>
             </div>
           )}
         </>
+      )}
+
+      {exam && showDeleteModal && (
+        <DeleteExamModal
+          exam={exam}
+          onClose={() => setShowDeleteModal(false)}
+          onDeleted={() => {
+            setShowDeleteModal(false);
+            router.replace("/admin/exams");
+          }}
+        />
       )}
     </div>
   );

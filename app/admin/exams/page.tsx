@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ClipboardList, Plus, Trophy, X } from "lucide-react";
+import { ClipboardList, Plus, Trash2, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
+import DeleteExamModal from "@/components/admin/DeleteExamModal";
 import ExamForm from "@/components/admin/ExamForm";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
@@ -17,6 +18,7 @@ export default function AdminExamsPage() {
   const [attempt, setAttempt] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -233,6 +235,15 @@ export default function AdminExamsPage() {
                     <Trophy size={18} /> Results
                   </Link>
 
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(exam)}
+                    disabled={busy}
+                    className="btn btn-outline border-red-200 text-danger hover:border-danger hover:bg-red-50"
+                  >
+                    <Trash2 size={18} /> Delete exam
+                  </button>
+
                   {!exam.isPublished && noQuestions && !isWritten && (
                     <p className="text-xs text-muted">
                       Add questions before publishing.
@@ -244,6 +255,20 @@ export default function AdminExamsPage() {
           })
         )}
       </div>
+
+      {deleteTarget && (
+        <DeleteExamModal
+          exam={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={() => {
+            const removedId = deleteTarget._id;
+            setDeleteTarget(null);
+            setExams((previous) =>
+              previous ? previous.filter((item) => item._id !== removedId) : previous
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

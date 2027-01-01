@@ -10,7 +10,7 @@ import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { friendlyError } from "@/lib/api";
 import { homeFor, safeNext } from "@/lib/routes";
-import { authText, commonText } from "@/lib/text";
+import { authText, commonText, forgotText } from "@/lib/text";
 
 // Where to go after signing in (from ?next=/some/path), if anywhere
 function getNext(): string | null {
@@ -23,13 +23,15 @@ export default function SignInPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-    useEffect(() => {
-    if (!loading && user) router.replace(getNext() ?? homeFor(user.role));
-  }, [loading, user, router]);
-
-  // Already signed in? Go straight to the dashboard
+  // Already signed in? Go straight to the dashboard (or forced password change)
   useEffect(() => {
-    if (!loading && user) router.replace(homeFor(user.role));
+    if (!loading && user) {
+      if (user.role === "student" && user.mustChangePassword) {
+        router.replace("/change-password");
+      } else {
+        router.replace(getNext() ?? homeFor(user.role));
+      }
+    }
   }, [loading, user, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -43,7 +45,11 @@ export default function SignInPage() {
 
     try {
       const signedIn = await signIn(identifier, password);
-      router.replace(getNext() ?? homeFor(signedIn.role));
+      if (signedIn.role === "student" && signedIn.mustChangePassword) {
+        router.replace("/change-password");
+      } else {
+        router.replace(getNext() ?? homeFor(signedIn.role));
+      }
     } catch (err) {
       setError(friendlyError(err, commonText.somethingWentWrong));
       setSubmitting(false);
@@ -79,15 +85,25 @@ export default function SignInPage() {
           />
         </Field>
 
-        <Field label={commonText.password} htmlFor="password">
-          <PasswordInput
-            id="password"
-            name="password"
-            required
-            autoComplete="current-password"
-            placeholder={authText.passwordPlaceholder}
-          />
-        </Field>
+        <div className="space-y-2">
+          <Field label={commonText.password} htmlFor="password">
+            <PasswordInput
+              id="password"
+              name="password"
+              required
+              autoComplete="current-password"
+              placeholder={authText.passwordPlaceholder}
+            />
+          </Field>
+          <div className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-brand-700 hover:text-brand-900 hover:underline"
+            >
+              {forgotText.link}
+            </Link>
+          </div>
+        </div>
 
         {error && (
           <div

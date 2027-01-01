@@ -21,7 +21,12 @@ const items = [
 export default function StudentBottomNav() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
-  const visible = !loading && !!user && user.role === "student" && isStudentAreaPath(pathname);
+  const visible =
+    !loading &&
+    !!user &&
+    user.role === "student" &&
+    user.mustChangePassword !== true &&
+    isStudentAreaPath(pathname);
   const summary = useStudentSummary(visible);
   const newNotices = summary?.newNotices ?? 0;
 

@@ -51,6 +51,18 @@ export default function AuthProvider({
     };
   }, []);
 
+  // If a mid-session API call returns 401 (e.g. account was deleted), clear auth state
+  useEffect(() => {
+    function handleUnauthorized() {
+      tokenStore.clear();
+      setUser(null);
+    }
+    window.addEventListener("mla:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("mla:unauthorized", handleUnauthorized);
+    };
+  }, []);
+
   async function signIn(identifier: string, password: string) {
     const data = await api<{ token: string; user: User }>(
       "/api/auth/sign-in",
