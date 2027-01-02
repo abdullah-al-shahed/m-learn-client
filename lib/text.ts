@@ -630,7 +630,18 @@ export const errorPageText = {
   home: "\u09B9\u09CB\u09AE \u09AA\u09C7\u099C\u09C7 \u09AF\u09BE\u0993",
 };
 
+export const authLimitText = {
+  rateLimited: "\u0985\u09A8\u09C7\u0995\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u09B9\u09AF\u09BC\u09C7\u099B\u09C7\u0964 \u0995\u09BF\u099B\u09C1\u0995\u09CD\u09B7\u09A3 \u09AA\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09CB\u0964",
+  rateLimitedMinutes: (minutes: number) =>
+    `\u0985\u09A8\u09C7\u0995\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u09B9\u09AF\u09BC\u09C7\u099B\u09C7\u0964 ${minutes} \u09AE\u09BF\u09A8\u09BF\u099F \u09AA\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09CB\u0964`,
+  passwordTooLong: "\u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u0985\u09A8\u09C7\u0995 \u09AC\u09A1\u09BC \u09B9\u09AF\u09BC\u09C7 \u0997\u09C7\u099B\u09C7\u0964 \u099B\u09CB\u099F \u0995\u09B0\u09C7 \u09B2\u09C7\u0996\u09CB\u0964",
+  mustChange: "\u0986\u0997\u09C7 \u09A8\u09A4\u09C1\u09A8 \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09AC\u09BE\u09A8\u09BF\u09AF\u09BC\u09C7 \u09A8\u09BE\u0993\u0964",
+};
+
 export const serverMessages: Record<string, string> = {
+  "Too many attempts. Please try again later.": authLimitText.rateLimited,
+  "Password is too long": authLimitText.passwordTooLong,
+  "Password change required": authLimitText.mustChange,
   "Add at least one photo of your answer sheet": "জমা দেওয়ার আগে অন্তত একটি ছবি যোগ করো।",
   "Photo upload is not configured": photoText.notConfigured,
   "New password must be different": "নতুন পাসওয়ার্ড আগেরটার মতো হতে পারবে না।",

@@ -1,4 +1,4 @@
-import { commonText, serverMessages } from "@/lib/text";
+import { authLimitText, commonText, serverMessages } from "@/lib/text";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "mla_token";
@@ -24,6 +24,13 @@ export class ApiError extends Error {
 
 export function friendlyError(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
+    if (err.code === "RATE_LIMITED" || err.message === "Too many attempts. Please try again later.") {
+      const retryAfter = err.data?.retryAfterSec;
+      if (typeof retryAfter === "number" && Number.isFinite(retryAfter)) {
+        return authLimitText.rateLimitedMinutes(Math.max(1, Math.ceil(retryAfter / 60)));
+      }
+      return authLimitText.rateLimited;
+    }
     const translated = serverMessages[err.message];
     if (translated) return translated;
     return fallback;
@@ -102,6 +109,12 @@ export async function api<T>(
         // Full navigation is intentional here: it clears in-memory auth state too
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/blocked");
+      }
+    } else if (res.status === 403 && code === "MUST_CHANGE_PASSWORD" && token) {
+      // Server says this student must change their temporary password first.
+      // Signal AuthProvider to flip the local flag; StudentShell will redirect.
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("mla:must-change-password"));
       }
     } else if (
       res.status === 401 &&

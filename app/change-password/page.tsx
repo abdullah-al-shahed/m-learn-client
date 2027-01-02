@@ -9,7 +9,8 @@ import { useAuth } from "@/components/AuthProvider";
 import Field from "@/components/Field";
 import PasswordInput from "@/components/PasswordInput";
 import Spinner from "@/components/Spinner";
-import { api, friendlyError } from "@/lib/api";
+import { api, friendlyError, tokenStore } from "@/lib/api";
+import { clearStudentSummaryCache } from "@/lib/useStudentSummary";
 import { authText, changePasswordText, commonText } from "@/lib/text";
 import type { User } from "@/lib/types";
 
@@ -34,13 +35,19 @@ export default function ChangePasswordPage() {
 
     setSubmitting(true);
     try {
-      const result = await api<{ message: string; user?: User }>(
+      const result = await api<{ message: string; user?: User; token?: string }>(
         "/api/auth/password",
         {
           method: "PATCH",
           body: { currentPassword, newPassword },
         }
       );
+
+      // Store the new token first: the old token is invalid after password change.
+      if (result.token) {
+        tokenStore.set(result.token);
+      }
+      clearStudentSummaryCache();
 
       let nextUser = result.user;
       if (!nextUser || typeof nextUser.mustChangePassword !== "boolean") {

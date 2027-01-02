@@ -11,7 +11,8 @@ import Navbar from "@/components/Navbar";
 import PasswordInput from "@/components/PasswordInput";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, ApiError, friendlyError } from "@/lib/api";
+import { api, ApiError, friendlyError, tokenStore } from "@/lib/api";
+import { clearStudentSummaryCache } from "@/lib/useStudentSummary";
 import { compressImage, uploadToCloudinary, type CloudinarySign, ImageUploadError } from "@/lib/imageUpload";
 import type { User } from "@/lib/types";
 import { photoText, studentText } from "@/lib/text";
@@ -136,10 +137,24 @@ export default function ProfilePage() {
     }
     setChanging(true);
     try {
-      await api<{ message: string }>("/api/auth/password", {
+      const result = await api<{ message: string; user?: User; token?: string }>("/api/auth/password", {
         method: "PATCH",
         body: { currentPassword, newPassword },
       });
+
+      // Store the new token first: the old token is invalid after password change.
+      if (result.token) {
+        tokenStore.set(result.token);
+      }
+      clearStudentSummaryCache();
+
+      let nextUser = result.user;
+      if (!nextUser || typeof nextUser.mustChangePassword !== "boolean") {
+        const me = await api<{ user: User }>("/api/auth/me");
+        nextUser = me.user;
+      }
+      updateUser(nextUser);
+
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");

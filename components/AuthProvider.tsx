@@ -65,6 +65,21 @@ export default function AuthProvider({
     };
   }, []);
 
+  // Server can require a student to change a temporary password (403 MUST_CHANGE_PASSWORD).
+  // Flip the local flag so StudentShell redirects to /change-password. No network call.
+  useEffect(() => {
+    function handleMustChangePassword() {
+      setUser((prev) => {
+        if (!prev || prev.mustChangePassword) return prev;
+        return { ...prev, mustChangePassword: true };
+      });
+    }
+    window.addEventListener("mla:must-change-password", handleMustChangePassword);
+    return () => {
+      window.removeEventListener("mla:must-change-password", handleMustChangePassword);
+    };
+  }, []);
+
   async function signIn(identifier: string, password: string) {
     const data = await api<{ token: string; user: User }>(
       "/api/auth/sign-in",
