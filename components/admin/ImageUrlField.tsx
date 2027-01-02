@@ -6,6 +6,7 @@ import Field from "@/components/Field";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import { compressImage, uploadToCloudinary, type CloudinarySign, ImageUploadError } from "@/lib/imageUpload";
 
 type Props = {
@@ -130,7 +131,7 @@ export default function ImageUrlField({
         )}
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
-      {hasImage && !previewBroken && (
+      {hasImage && !previewBroken && safeImgSrc(value) && (
         <div
           className={`overflow-hidden rounded-xl border border-line bg-slate-50 ${
             previewShape === "square" ? "h-24 w-24" : "aspect-video w-full max-w-sm"
@@ -138,7 +139,7 @@ export default function ImageUrlField({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- admin-configured image URL */}
           <img
-            src={cldThumb(value.trim(), previewShape === "square" ? 256 : 960)}
+            src={cldThumb(safeImgSrc(value), previewShape === "square" ? 256 : 960)}
             alt={`${label} preview`}
             loading="lazy"
             className="h-full w-full object-cover"

@@ -8,6 +8,7 @@ import Modal from "@/components/Modal";
 import Spinner from "@/components/Spinner";
 import Toggle from "@/components/Toggle";
 import { api, ApiError } from "@/lib/api";
+import { safeHref } from "@/lib/safeUrl";
 import type { AdminResource, ResourceCategory } from "@/lib/types";
 
 type Filter = "all" | ResourceCategory;
@@ -168,7 +169,7 @@ function ResourceForm({
       </div>
 
       {(localError || error) && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {localError || error}
         </div>
       )}
@@ -413,7 +414,7 @@ export default function AdminResourcesPage() {
                   />
                   <div className="flex flex-wrap gap-2">
                     <a
-                      href={resource.url}
+                      href={safeHref(resource.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-outline min-h-10 px-3 py-2 text-sm"

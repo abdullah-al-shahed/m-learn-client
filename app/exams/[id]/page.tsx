@@ -614,7 +614,7 @@ export default function TakeExamPage() {
           <div
             className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 font-mono text-lg font-bold tabular-nums ${
               lowTime
-                ? "animate-pulse bg-red-50 text-danger"
+                ? "animate-pulse bg-red-50 text-red-700"
                 : "bg-brand-50 text-brand-800"
             }`}
             aria-label={examRunText.timeLeft}
@@ -764,8 +764,13 @@ export default function TakeExamPage() {
       {/* Confirm submit */}
       {confirmOpen && !timeUp && (
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
-          <div className="card animate-fade-up w-full max-w-sm space-y-4">
-            <h2 className="text-lg font-semibold text-ink">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mcq-confirm-submit-title"
+            className="card animate-fade-up max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto"
+          >
+            <h2 id="mcq-confirm-submit-title" className="text-lg font-semibold text-ink">
               {examRunText.confirmTitle}
             </h2>
             <p className="text-sm text-muted">
@@ -777,7 +782,7 @@ export default function TakeExamPage() {
             {submitError && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
               >
                 {submitError}
               </div>
@@ -806,11 +811,16 @@ export default function TakeExamPage() {
       {/* Time is up */}
       {timeUp && !timeUpSubmitFailed && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
-          <div className="card w-full max-w-sm space-y-3 text-center">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mcq-time-up-title"
+            className="card max-h-[90vh] w-full max-w-sm space-y-3 overflow-y-auto text-center"
+          >
             <Spinner />
-            <p className="font-semibold text-ink">{examRunText.timeUp}</p>
+            <p id="mcq-time-up-title" className="font-semibold text-ink">{examRunText.timeUp}</p>
             {submitError && (
-              <p className="text-sm text-danger">
+              <p className="text-sm text-red-700">
                 {submitError} {examRunText.retrying}
               </p>
             )}
@@ -820,8 +830,13 @@ export default function TakeExamPage() {
 
       {timeUp && timeUpSubmitFailed && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
-          <div className="card w-full max-w-sm space-y-4 text-center">
-            <p className="text-lg font-semibold text-ink">{examRunText.submitFailed}</p>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mcq-time-up-failed-title"
+            className="card max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto text-center"
+          >
+            <p id="mcq-time-up-failed-title" className="text-lg font-semibold text-ink">{examRunText.submitFailed}</p>
             <p className="text-sm text-muted">{submitError}</p>
             <div className="flex flex-col gap-2">
               <Link href="/dashboard/results" className="btn btn-primary w-full min-h-11">

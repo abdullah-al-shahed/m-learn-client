@@ -14,7 +14,8 @@ import { authText, commonText, forgotText } from "@/lib/text";
 
 // Where to go after signing in (from ?next=/some/path), if anywhere
 function getNext(): string | null {
-  return safeNext(new URLSearchParams(window.location.search).get("next"));
+  const raw = new URLSearchParams(window.location.search).get("next");
+  return raw ? safeNext(raw) : null;
 }
 
 export default function SignInPage() {
@@ -108,7 +109,7 @@ export default function SignInPage() {
         {error && (
           <div
             role="alert"
-            className="animate-fade-up rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+            className="animate-fade-up rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
             {error}
           </div>

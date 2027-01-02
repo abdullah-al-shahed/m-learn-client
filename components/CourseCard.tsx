@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import type { Course } from "@/lib/types";
 import { text } from "@/lib/text";
 
@@ -9,7 +10,7 @@ export default function CourseCard({ course }: { course: Course }) {
     course.fee > 0
       ? `\u09F3${course.fee.toLocaleString("en-US")}`
       : text.courseCard.free;
-  const cover = course.coverUrl?.trim();
+  const cover = safeImgSrc(course.coverUrl);
 
   return (
     <Link

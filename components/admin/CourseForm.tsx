@@ -7,6 +7,7 @@ import Field from "@/components/Field";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import { compressImage, uploadToCloudinary, type CloudinarySign, ImageUploadError } from "@/lib/imageUpload";
 import type { Course } from "@/lib/types";
 
@@ -155,10 +156,10 @@ export default function CourseForm({
         </p>
         <div className="overflow-hidden rounded-xl border border-line bg-slate-50">
           <div className="aspect-video w-full bg-slate-100">
-            {coverUrl ? (
+            {safeImgSrc(coverUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- admin-configured Cloudinary URL
               <img
-                src={cldThumb(coverUrl, 640)}
+                src={cldThumb(safeImgSrc(coverUrl), 640)}
                 alt="Course cover preview"
                 className="h-full w-full object-cover"
                 loading="lazy"
@@ -213,7 +214,7 @@ export default function CourseForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           {error}
         </div>

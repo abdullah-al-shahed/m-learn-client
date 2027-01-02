@@ -141,7 +141,7 @@ function FeaturedExamCard({ featured }: { featured: FeaturedExam | null }) {
             )}
             <span
               className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                isLive ? "bg-green-100 text-success" : "bg-brand-50 text-brand-800"
+                isLive ? "bg-green-100 text-green-800" : "bg-brand-50 text-brand-800"
               }`}
             >
               {isLive && (
@@ -185,8 +185,8 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
   const chip = result?.needsReview
     ? { label: resultText.awaitingMarking, className: "bg-amber-100 text-amber-700" }
     : result?.passed
-      ? { label: resultText.passed, className: "bg-green-100 text-success" }
-      : { label: resultText.notPassed, className: "bg-red-100 text-danger" };
+      ? { label: resultText.passed, className: "bg-green-100 text-green-800" }
+      : { label: resultText.notPassed, className: "bg-red-100 text-red-700" };
 
   return (
     <section className="card flex min-w-0 w-full flex-col justify-between gap-4">
@@ -476,7 +476,7 @@ export default function DashboardPage() {
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-semibold text-ink">{summary.latestNotice.title}</p>
                     {summary.latestNotice.important && (
-                      <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-danger">
+                      <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
                         {studentText.important}
                       </span>
                     )}

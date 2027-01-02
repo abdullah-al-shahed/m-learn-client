@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import Spinner from "@/components/Spinner";
 import { api, friendlyError } from "@/lib/api";
+import { safeHref } from "@/lib/safeUrl";
 import type { Course, Lesson } from "@/lib/types";
 import { commonText, learnText, studentText } from "@/lib/text";
 
@@ -24,8 +25,10 @@ export default function LearnPage() {
 
   // Only signed-in users can watch
   useEffect(() => {
-    if (!authLoading && !signedIn) router.replace("/sign-in");
-  }, [authLoading, signedIn, router]);
+    if (!authLoading && !signedIn) {
+      router.replace(`/sign-in?next=${encodeURIComponent(`/courses/${id}/learn`)}`);
+    }
+  }, [authLoading, signedIn, router, id]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -137,7 +140,7 @@ export default function LearnPage() {
               </button>
               {lesson.pdfLink && (
                 <a
-                  href={lesson.pdfLink}
+                  href={safeHref(lesson.pdfLink)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-outline"

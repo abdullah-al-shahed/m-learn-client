@@ -11,6 +11,7 @@ import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { api, friendlyError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import { formatDateTimeBn } from "@/lib/format";
 import type { ResultDetail, ResultQuestion, StudentWrittenResult } from "@/lib/types";
 import {
@@ -38,9 +39,9 @@ function verdictOf(q: ResultQuestion): Verdict {
     return { label: resultText.notAnswered, className: "bg-slate-100 text-muted" };
   }
   if (q.marksObtained === q.marks) {
-    return { label: commonText.correct, className: "bg-green-100 text-success" };
+    return { label: commonText.correct, className: "bg-green-100 text-green-800" };
   }
-  return { label: resultText.wrong, className: "bg-red-100 text-danger" };
+  return { label: resultText.wrong, className: "bg-red-100 text-red-700" };
 }
 
 function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number; reveal: boolean }) {
@@ -85,7 +86,7 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
                 </span>
                 <span className="flex-1 text-ink">{option}</span>
                 {picked && <span className="text-xs font-semibold text-muted">{resultText.yourAnswer}</span>}
-                {isCorrect && <span className="text-xs font-semibold text-success">{commonText.correct}</span>}
+                {isCorrect && <span className="text-xs font-semibold text-green-800">{commonText.correct}</span>}
               </li>
             );
           })}
@@ -103,7 +104,7 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
           {reveal && q.correctAnswer && (
             <p className="text-muted">
               {resultText.correctAnswerLabel}{" "}
-              <span className="font-semibold text-success">
+              <span className="font-semibold text-green-700">
                 {formatTrueFalse(q.correctAnswer)}
               </span>
             </p>
@@ -171,7 +172,7 @@ function WrittenResultView({ result }: { result: StudentWrittenResult }) {
             {showPassBadge && (
               <span
                 className={`mb-1 rounded-full px-3 py-1 text-sm font-semibold ${
-                  result.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
+                  result.passed ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"
                 }`}
               >
                 {result.passed ? resultText.passed : resultText.notPassed}
@@ -214,7 +215,7 @@ function WrittenResultView({ result }: { result: StudentWrittenResult }) {
                 <div className="aspect-[4/5] bg-slate-100">
                   {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail URL is transformed at runtime */}
                   <img
-                    src={cldThumb(photo.url, 400)}
+                    src={cldThumb(safeImgSrc(photo.url), 400)}
                     alt={writtenText.page(index + 1)}
                     loading="lazy"
                     className="h-full w-full object-cover"
@@ -238,6 +239,7 @@ function WrittenResultView({ result }: { result: StudentWrittenResult }) {
             close: writtenText.close,
             prev: writtenText.prev,
             next: writtenText.next,
+            openOriginal: writtenText.viewLarge,
             page: (n, total) => `${writtenText.page(n)} / ${total}`,
           }}
         />
@@ -256,8 +258,10 @@ export default function ResultPage() {
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    if (!authLoading && !user) router.replace("/sign-in");
-  }, [authLoading, user, router]);
+    if (!authLoading && !user) {
+      router.replace(`/sign-in?next=${encodeURIComponent(`/results/${attemptId}`)}`);
+    }
+  }, [authLoading, user, router, attemptId]);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -347,7 +351,7 @@ export default function ResultPage() {
                   {showPassBadge && (
                     <span
                       className={`mb-1 rounded-full px-3 py-1 text-sm font-semibold ${
-                        mcq!.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
+                        mcq!.passed ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"
                       }`}
                     >
                       {mcq!.passed ? resultText.passed : resultText.notPassed}

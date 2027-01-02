@@ -41,7 +41,7 @@ function ResultCard({ result }: { result: ResultSummary }) {
 
       <div className="shrink-0 text-right">
         {result.needsReview ? (
-          <p className="text-sm font-semibold text-amber-600">{resultText.awaitingMarking}</p>
+          <p className="text-sm font-semibold text-amber-700">{resultText.awaitingMarking}</p>
         ) : (
           <p className="text-lg font-bold text-brand-800">
             {result.score ?? "—"}
@@ -53,7 +53,7 @@ function ResultCard({ result }: { result: ResultSummary }) {
         {showPassBadge && !result.needsReview && (
           <span
             className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-              result.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
+              result.passed ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"
             }`}
           >
             {result.passed ? resultText.pass : resultText.fail}

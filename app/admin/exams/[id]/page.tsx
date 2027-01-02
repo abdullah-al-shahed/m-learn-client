@@ -10,6 +10,7 @@ import ExamForm from "@/components/admin/ExamForm";
 import QuestionForm from "@/components/admin/QuestionForm";
 import { api, ApiError } from "@/lib/api";
 import { examCourseLabel, formatDateTime } from "@/lib/format";
+import { safeHref } from "@/lib/safeUrl";
 import type { Course, Exam, ExamUsage, Question } from "@/lib/types";
 
 const TYPE_LABEL = {
@@ -70,18 +71,14 @@ export default function AdminExamDetailPage() {
           return;
         }
 
-        const questionData = await api<{ questions: Question[] }>(
-          `/api/exams/${id}/questions`,
-        );
-        if (!cancelled) setQuestions(questionData.questions);
-
-        // Fetch usage once when opening the questions editor; ignore failures
-        try {
-          const usageData = await api<ExamUsage>(`/api/exams/${id}/usage`);
-          if (!cancelled) setUsage(usageData);
-        } catch {
-          // Skip locked banner if usage cannot be loaded
-        }
+        // Load questions and usage in parallel; usage failures are non-fatal
+        const [questionData, usageData] = await Promise.all([
+          api<{ questions: Question[] }>(`/api/exams/${id}/questions`),
+          api<ExamUsage>(`/api/exams/${id}/usage`).catch(() => null),
+        ]);
+        if (cancelled) return;
+        setQuestions(questionData.questions);
+        if (usageData) setUsage(usageData);
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof ApiError ? err.message : "Could not load the exam");
@@ -184,7 +181,7 @@ export default function AdminExamDetailPage() {
                 </span>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    exam.isPublished ? "bg-green-100 text-success" : "bg-slate-100 text-muted"
+                    exam.isPublished ? "bg-green-100 text-green-800" : "bg-slate-100 text-muted"
                   }`}
                 >
                   {exam.isPublished ? "Published" : "Draft"}
@@ -250,7 +247,7 @@ export default function AdminExamDetailPage() {
                   <dd className="mt-1">
                     {exam.questionPaperUrl ? (
                       <a
-                        href={exam.questionPaperUrl}
+                        href={safeHref(exam.questionPaperUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 underline underline-offset-2"
@@ -286,7 +283,7 @@ export default function AdminExamDetailPage() {
               {lockAlert && (
                 <div
                   role="alert"
-                  className="break-words rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+                  className="break-words rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
                 >
                   {lockAlert}
                 </div>
@@ -357,7 +354,7 @@ export default function AdminExamDetailPage() {
                                 key={i}
                                 className={`rounded-lg px-3 py-1.5 text-sm ${
                                   String(i) === question.correctAnswer
-                                    ? "bg-green-50 font-medium text-success"
+                                    ? "bg-green-50 font-medium text-green-800"
                                     : "bg-slate-50 text-muted"
                                 }`}
                               >
@@ -370,7 +367,7 @@ export default function AdminExamDetailPage() {
                         {question.type === "truefalse" && (
                           <p className="pl-10 text-sm text-muted">
                             Answer:{" "}
-                            <span className="font-semibold capitalize text-success">
+                            <span className="font-semibold capitalize text-green-700">
                               {question.correctAnswer}
                             </span>
                           </p>

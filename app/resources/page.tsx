@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
 import { api, friendlyError } from "@/lib/api";
+import { safeHref } from "@/lib/safeUrl";
 import type { Resource, ResourceCategory } from "@/lib/types";
 import { resourceText, studentText } from "@/lib/text";
 
@@ -54,7 +55,7 @@ function ResourceCard({ resource }: { resource: Resource }) {
       </div>
 
       <a
-        href={resource.url}
+        href={safeHref(resource.url)}
         target="_blank"
         rel="noopener noreferrer"
         className="btn btn-primary w-full"
@@ -266,7 +267,7 @@ export default function ResourcesPage() {
           ) : (
             <>
               {error && (
-                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   {error}
                 </div>
               )}

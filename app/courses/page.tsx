@@ -91,7 +91,7 @@ export default function CoursesPage() {
               <button
                 key={name}
                 onClick={() => setSubject(name)}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
+                className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
                   subject === name
                     ? "bg-brand-800 text-white"
                     : "bg-white text-muted ring-1 ring-line hover:text-ink"

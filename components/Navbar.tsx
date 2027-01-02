@@ -174,7 +174,7 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={text.nav.close}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition hover:bg-brand-50"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted transition hover:bg-brand-50"
               >
                 <X size={22} />
               </button>

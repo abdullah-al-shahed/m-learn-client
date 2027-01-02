@@ -1,6 +1,8 @@
 import type { SiteSettings } from "@/lib/types";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
+import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import { text } from "@/lib/text";
 
 type TeacherSectionProps = {
@@ -9,9 +11,10 @@ type TeacherSectionProps = {
 
 export default function TeacherSection({ settings }: TeacherSectionProps) {
   const { teacher, teacherSection } = settings;
+  const photoSrc = safeImgSrc(teacher.photoUrl);
   const hasBio = teacher.bio.trim().length > 0;
   const hasTitle = teacher.title.trim().length > 0;
-  const hasPhoto = teacher.photoUrl.trim().length > 0;
+  const hasPhoto = photoSrc.length > 0;
   if (!hasBio && !hasTitle && !hasPhoto) return null;
 
   const initial = teacher.name.trim().charAt(0).toUpperCase() || "M";
@@ -32,7 +35,7 @@ export default function TeacherSection({ settings }: TeacherSectionProps) {
               {hasPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={teacher.photoUrl}
+                  src={cldThumb(photoSrc, 800)}
                   alt={teacher.name}
                   loading="lazy"
                   className="aspect-square w-full rounded-full border-4 border-brand-50 object-cover shadow-md"

@@ -93,6 +93,6 @@
     @apply rounded-2xl border border-line bg-white p-5 shadow-sm;
   }
   .input {
-    @apply min-h-11 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-ink transition placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    @apply min-h-11 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-ink transition placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100;
   }
 }

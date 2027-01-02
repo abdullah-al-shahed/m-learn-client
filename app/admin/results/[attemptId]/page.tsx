@@ -24,8 +24,8 @@ function verdictOf(q: ResultQuestion): { label: string; className: string } {
   }
 
   return q.marksObtained === q.marks
-    ? { label: "Correct", className: "bg-green-100 text-success" }
-    : { label: "Wrong", className: "bg-red-100 text-danger" };
+    ? { label: "Correct", className: "bg-green-100 text-green-800" }
+    : { label: "Wrong", className: "bg-red-100 text-red-700" };
 }
 
 function ReviewQuestion({
@@ -78,7 +78,7 @@ function ReviewQuestion({
                 </span>
                 <span className="flex-1 text-ink">{option}</span>
                 {picked && <span className="text-xs font-semibold text-muted">Student&apos;s answer</span>}
-                {isCorrect && <span className="text-xs font-semibold text-success">Correct</span>}
+                {isCorrect && <span className="text-xs font-semibold text-green-700">Correct</span>}
               </li>
             );
           })}
@@ -93,7 +93,7 @@ function ReviewQuestion({
           </p>
           <p>
             Correct answer:{" "}
-            <span className="font-semibold capitalize text-success">{q.correctAnswer}</span>
+            <span className="font-semibold capitalize text-green-700">{q.correctAnswer}</span>
           </p>
         </div>
       )}
@@ -136,7 +136,7 @@ function ReviewQuestion({
               <button
                 type="button"
                 onClick={() => onChange(String(q.marks))}
-                className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold text-success hover:bg-green-100"
+                className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold text-green-800 hover:bg-green-100"
               >
                 Full marks
               </button>
@@ -339,7 +339,7 @@ export default function AdminReviewPage() {
               {showPassBadge && (
                 <span
                   className={`mb-1 rounded-full px-3 py-1 text-xs font-semibold ${
-                    mcq.passed ? "bg-green-100 text-success" : "bg-red-100 text-danger"
+                    mcq.passed ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"
                   }`}
                 >
                   {mcq.passed ? "Passed" : "Not passed"}

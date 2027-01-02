@@ -201,7 +201,7 @@ export default function AdminExamsPage() {
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         exam.isPublished
-                          ? "bg-green-100 text-success"
+                          ? "bg-green-100 text-green-800"
                           : "bg-slate-100 text-muted"
                       }`}
                     >

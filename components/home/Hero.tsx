@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BookOpen, GraduationCap, Trophy } from "lucide-react";
+import { cldThumb } from "@/lib/cloudinary";
+import { safeHref, safeImgSrc } from "@/lib/safeUrl";
 import type { LinkItem, SiteSettings } from "@/lib/types";
 import { text } from "@/lib/text";
 
@@ -11,14 +13,15 @@ type HeroProps = {
 };
 
 function HeroCtaLink({ cta, className }: { cta: LinkItem; className: string }) {
-  const href = cta.href.trim();
+  const href = safeHref(cta.href, "");
   if (!href) return null;
-  if (/^https?:\/\//i.test(href)) {
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) {
+    const isHttp = /^https?:\/\//i.test(href);
     return (
       <a
         href={href}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={isHttp ? "_blank" : undefined}
+        rel={isHttp ? "noopener noreferrer" : undefined}
         className={className}
       >
         {cta.label}
@@ -35,8 +38,8 @@ function HeroCtaLink({ cta, className }: { cta: LinkItem; className: string }) {
 export default function Hero({ settings }: HeroProps) {
   const [failedHeroUrl, setFailedHeroUrl] = useState("");
   const [failedPhotoUrl, setFailedPhotoUrl] = useState("");
-  const heroImageUrl = settings.heroImageUrl.trim();
-  const photoUrl = settings.teacher.photoUrl.trim();
+  const heroImageUrl = safeImgSrc(settings.heroImageUrl);
+  const photoUrl = safeImgSrc(settings.teacher.photoUrl);
   const showHeroImage = heroImageUrl.length > 0 && failedHeroUrl !== heroImageUrl;
   const hasPhoto = photoUrl.length > 0 && failedPhotoUrl !== photoUrl;
 
@@ -77,7 +80,7 @@ export default function Hero({ settings }: HeroProps) {
               <div className="relative flex aspect-[4/3] items-center justify-center rounded-[2rem] border border-white/20 bg-white/10 p-3 shadow-2xl backdrop-blur-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element -- admin-configured external hero image URL; next/image needs remote domain config. */}
                 <img
-                  src={heroImageUrl}
+                  src={cldThumb(heroImageUrl, 1000)}
                   alt={settings.siteName}
                   width={640}
                   height={480}
@@ -96,7 +99,7 @@ export default function Hero({ settings }: HeroProps) {
               <div className="relative overflow-hidden rounded-[2rem] border-4 border-white/20 shadow-2xl">
                 {/* eslint-disable-next-line @next/next/no-img-element -- admin-configured external teacher photo URL. */}
                 <img
-                  src={photoUrl}
+                  src={cldThumb(photoUrl, 800)}
                   alt={settings.teacher.name || settings.siteName}
                   loading="lazy"
                   decoding="async"

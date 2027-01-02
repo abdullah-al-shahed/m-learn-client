@@ -11,6 +11,7 @@ import LessonRow from "@/components/admin/LessonRow";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import type { AdminCourse, Lesson } from "@/lib/types";
 
 const byOrder = (a: Lesson, b: Lesson) => a.order - b.order;
@@ -126,7 +127,7 @@ export default function AdminCourseDetailPage() {
           <ArrowLeft size={16} /> Back to courses
         </Link>
         <div role="alert" className="card flex flex-col items-start gap-3 border-red-200 bg-red-50">
-          <p className="text-sm text-danger">{error}</p>
+          <p className="text-sm text-red-700">{error}</p>
           <button type="button" onClick={retry} className="btn btn-outline">
             Try again
           </button>
@@ -150,7 +151,7 @@ export default function AdminCourseDetailPage() {
               <h1 className="font-display text-3xl font-bold text-ink">{course.title}</h1>
               <span
                 className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                  course.status === "closed" ? "bg-slate-100 text-muted" : "bg-green-100 text-success"
+                  course.status === "closed" ? "bg-slate-100 text-muted" : "bg-green-100 text-green-800"
                 }`}
               >
                 {course.status === "closed" ? "Closed" : "Active"}
@@ -185,17 +186,17 @@ export default function AdminCourseDetailPage() {
           </div>
         </div>
 
-        {course.coverUrl?.trim() && (
+        {safeImgSrc(course.coverUrl) && (
           <div className="overflow-hidden rounded-2xl border border-line bg-slate-100">
             <div className="aspect-video w-full max-w-3xl">
               {/* eslint-disable-next-line @next/next/no-img-element -- admin-configured Cloudinary URL */}
-              <img src={cldThumb(course.coverUrl, 1280)} alt={course.title} loading="lazy" className="h-full w-full object-cover" />
+              <img src={cldThumb(safeImgSrc(course.coverUrl), 1280)} alt={course.title} loading="lazy" className="h-full w-full object-cover" />
             </div>
           </div>
         )}
 
         {deleteError && (
-          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {deleteError}
           </div>
         )}

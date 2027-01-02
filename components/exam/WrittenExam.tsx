@@ -19,6 +19,7 @@ import Spinner from "@/components/Spinner";
 import { api, ApiError, friendlyError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
 import { compressImage } from "@/lib/compressImage";
+import { safeHref, safeImgSrc } from "@/lib/safeUrl";
 import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
 import type { Exam, WrittenPhoto, WrittenStartInfo } from "@/lib/types";
 import { commonText, examRunText, studentText, writtenText } from "@/lib/text";
@@ -648,7 +649,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
           </ul>
 
           {startError && (
-            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {already ? writtenText.alreadySubmitted : startError}
               {already && (
                 <div className="mt-2">
@@ -700,7 +701,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
           </div>
           <div
             className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 font-mono text-lg font-bold tabular-nums ${
-              lowTime ? "animate-pulse bg-red-50 text-danger" : "bg-brand-50 text-brand-800"
+              lowTime ? "animate-pulse bg-red-50 text-red-700" : "bg-brand-50 text-brand-800"
             }`}
             aria-label={examRunText.timeLeft}
           >
@@ -720,7 +721,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
       <div className="space-y-4">
         <div className="card space-y-3">
           <a
-            href={questionPaperUrl}
+            href={safeHref(questionPaperUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-primary w-full min-h-12 text-base"
@@ -795,7 +796,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail URL is transformed at runtime */}
                     <img
-                      src={cldThumb(photo.url, 300)}
+                      src={cldThumb(safeImgSrc(photo.url), 300)}
                       alt={writtenText.page(index + 1)}
                       loading="lazy"
                       className="h-full w-full object-cover"
@@ -851,7 +852,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
                     )}
                     {item.status === "failed" && item.error && (
                       <div className="mt-1 flex items-start justify-between gap-2">
-                        <p className="line-clamp-2 text-[11px] text-danger">{item.error}</p>
+                        <p className="line-clamp-2 text-[11px] text-red-700">{item.error}</p>
                         <button
                           type="button"
                           onClick={() => removeUpload(item.localId)}
@@ -869,7 +870,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
         </div>
 
         {submitError && (
-          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {submitError}
           </div>
         )}
@@ -897,11 +898,16 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
 
       {confirmOpen && !timeUp && (
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
-          <div className="card animate-fade-up w-full max-w-sm space-y-4">
-            <h2 className="text-lg font-semibold text-ink">{writtenText.confirmTitle}</h2>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="written-confirm-submit-title"
+            className="card animate-fade-up max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto"
+          >
+            <h2 id="written-confirm-submit-title" className="text-lg font-semibold text-ink">{writtenText.confirmTitle}</h2>
             <p className="text-sm text-muted">{writtenText.confirmBody(savedCount)}</p>
             {submitError && (
-              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">{submitError}</div>
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{submitError}</div>
             )}
             <div className="flex gap-3">
               <button type="button" onClick={() => setConfirmOpen(false)} disabled={submitting} className="btn btn-outline flex-1 min-h-11">
@@ -917,8 +923,13 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
 
       {confirmRemove && (
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
-          <div className="card animate-fade-up w-full max-w-sm space-y-4">
-            <h2 className="text-lg font-semibold text-ink">{writtenText.removeConfirmTitle}</h2>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="written-confirm-remove-title"
+            className="card animate-fade-up max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto"
+          >
+            <h2 id="written-confirm-remove-title" className="text-lg font-semibold text-ink">{writtenText.removeConfirmTitle}</h2>
             <p className="text-sm text-muted">{writtenText.removeConfirmBody}</p>
             <div className="flex gap-3">
               <button type="button" onClick={() => setConfirmRemove(null)} className="btn btn-outline flex-1 min-h-11">
@@ -943,6 +954,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
             close: writtenText.close,
             prev: writtenText.prev,
             next: writtenText.next,
+            openOriginal: writtenText.viewLarge,
             page: (n, total) => `${writtenText.page(n)} / ${total}`,
           }}
         />
@@ -950,18 +962,28 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
 
       {timeUp && submitting && !timeUpSubmitFailed && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
-          <div className="card w-full max-w-sm space-y-3 text-center">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="written-time-up-title"
+            className="card max-h-[90vh] w-full max-w-sm space-y-3 overflow-y-auto text-center"
+          >
             <Spinner />
-            <p className="font-semibold text-ink">{writtenText.timeUpPhotos}</p>
-            {submitError && <p className="text-sm text-danger">{submitError} {examRunText.retrying}</p>}
+            <p id="written-time-up-title" className="font-semibold text-ink">{writtenText.timeUpPhotos}</p>
+            {submitError && <p className="text-sm text-red-700">{submitError} {examRunText.retrying}</p>}
           </div>
         </div>
       )}
 
       {timeUp && timeUpSubmitFailed && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
-          <div className="card w-full max-w-sm space-y-4 text-center">
-            <p className="text-lg font-semibold text-ink">{writtenText.timeUpFailed}</p>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="written-time-up-failed-title"
+            className="card max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto text-center"
+          >
+            <p id="written-time-up-failed-title" className="text-lg font-semibold text-ink">{writtenText.timeUpFailed}</p>
             <p className="text-sm text-muted">{submitError}</p>
             <div className="flex flex-col gap-2">
               <Link href="/dashboard/results" className="btn btn-primary w-full min-h-11">

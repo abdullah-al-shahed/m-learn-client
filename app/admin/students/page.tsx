@@ -44,7 +44,7 @@ function LastActive({ student }: { student: StudentRow }) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
           </span>
-          <span className="font-semibold text-success">Online now</span>
+          <span className="font-semibold text-green-700">Online now</span>
         </>
       ) : (
         timeAgo(student.lastActiveAt)
@@ -609,8 +609,8 @@ export default function AdminStudentsPage() {
                     title={student.blockedReason ?? undefined}
                     className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
                       student.isBlocked
-                        ? "bg-red-100 text-danger"
-                        : "bg-green-100 text-success"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-green-100 text-green-800"
                     }`}
                   >
                     {student.isBlocked ? "Blocked" : "Active"}
@@ -618,7 +618,7 @@ export default function AdminStudentsPage() {
                 </div>
 
                 {student.isBlocked && student.blockedReason && (
-                  <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-danger">
+                  <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
                     Reason: {student.blockedReason}
                   </p>
                 )}

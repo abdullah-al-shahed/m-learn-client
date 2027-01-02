@@ -28,7 +28,7 @@ function timeUntil(target: string, now: number): string {
 }
 
 const BADGE: Record<Status, { label: string; className: string }> = {
-  live: { label: examListText.liveNow, className: "bg-green-100 text-success" },
+  live: { label: examListText.liveNow, className: "bg-green-100 text-green-800" },
   upcoming: { label: examListText.upcoming, className: "bg-brand-50 text-brand-800" },
   closed: { label: examListText.closed, className: "bg-slate-100 text-muted" },
 };

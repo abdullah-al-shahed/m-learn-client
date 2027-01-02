@@ -190,7 +190,7 @@ export default function QuestionForm({
                 onClick={() => setTrueFalse(value)}
                 className={`rounded-xl border-2 py-3 text-sm font-semibold capitalize transition ${
                   trueFalse === value
-                    ? "border-success bg-green-50 text-success"
+                    ? "border-success bg-green-50 text-green-800"
                     : "border-line text-muted hover:border-slate-300"
                 }`}
               >
@@ -235,7 +235,7 @@ export default function QuestionForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           {error}
         </div>

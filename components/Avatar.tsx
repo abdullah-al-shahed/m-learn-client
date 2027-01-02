@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { avatarInitial, getAvatar } from "@/lib/avatars";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 
 type AvatarProps = {
   name: string;
@@ -147,7 +148,7 @@ export default function Avatar({
   const [broken, setBroken] = useState(false);
   const chosen = getAvatar(avatar);
   const initial = avatarInitial(name);
-  const photoUrl = typeof photo === "string" ? photo.trim() : "";
+  const photoUrl = safeImgSrc(photo);
   const showPhoto = photoUrl && !broken;
 
   if (showPhoto) {
@@ -188,7 +189,6 @@ export default function Avatar({
       <svg
         viewBox="0 0 32 32"
         className="h-[82%] w-[82%]"
-        role="img"
         aria-hidden="true"
       >
         <circle cx="16" cy="16" r="14" fill="currentColor" opacity="0.12" />

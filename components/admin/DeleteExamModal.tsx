@@ -166,7 +166,7 @@ export default function DeleteExamModal({
           <>
             {hasAttempts ? (
               <>
-                <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-danger">
+                <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
                   <AlertTriangle size={18} className="mt-0.5 shrink-0" />
                   <div className="min-w-0 space-y-2 break-words leading-relaxed">
                     <p>
@@ -215,7 +215,7 @@ export default function DeleteExamModal({
             {deleteError && (
               <div
                 role="alert"
-                className="break-words rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-danger"
+                className="break-words rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"
               >
                 {deleteError}
               </div>

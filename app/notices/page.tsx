@@ -41,7 +41,7 @@ function NoticeCard({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-bold text-ink">{notice.title}</h2>
             {notice.isImportant && (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-danger">
+              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
                 {studentText.important}
               </span>
             )}

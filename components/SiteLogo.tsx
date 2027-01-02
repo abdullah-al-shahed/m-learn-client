@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { GraduationCap } from "lucide-react";
+import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 
 type SiteLogoProps = {
   name: string;
@@ -23,7 +25,7 @@ export default function SiteLogo({
   priority = false,
 }: SiteLogoProps) {
   const [failedUrl, setFailedUrl] = useState("");
-  const cleanUrl = logoUrl.trim();
+  const cleanUrl = safeImgSrc(logoUrl);
   const showImage = cleanUrl.length > 0 && failedUrl !== cleanUrl;
 
   return (
@@ -31,8 +33,10 @@ export default function SiteLogo({
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- admin-configured external logo URL; next/image needs remote domain config.
         <img
-          src={cleanUrl}
+          src={cldThumb(cleanUrl, 256)}
           alt={name}
+          width={144}
+          height={36}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           className={`shrink-0 object-contain ${imageClassName}`.trim()}

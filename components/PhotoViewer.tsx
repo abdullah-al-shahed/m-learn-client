@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import { cldThumb } from "@/lib/cloudinary";
+import { safeHref, safeImgSrc } from "@/lib/safeUrl";
 
 type Photo = { url: string };
 
@@ -15,6 +17,7 @@ type Props = {
     close: string;
     prev: string;
     next: string;
+    openOriginal: string;
     page: (n: number, total: number) => string;
   };
 };
@@ -22,6 +25,12 @@ type Props = {
 function clampIndex(index: number, length: number): number {
   if (length <= 0) return 0;
   return ((index % length) + length) % length;
+}
+
+function saveDataEnabled(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return Boolean(nav.connection?.saveData);
 }
 
 export default function PhotoViewer({
@@ -35,6 +44,8 @@ export default function PhotoViewer({
   const total = photos.length;
   const safeIndex = clampIndex(index, total);
   const photo = photos[safeIndex];
+  const photoSrc = photo ? safeImgSrc(photo.url) : "";
+  const originalHref = photo ? safeHref(photo.url, "") : "";
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -47,13 +58,14 @@ export default function PhotoViewer({
   }, [onClose, onIndexChange, safeIndex, total]);
 
   useEffect(() => {
-    if (total < 2) return;
+    if (total < 2 || saveDataEnabled()) return;
     const next = photos[clampIndex(safeIndex + 1, total)]?.url;
     const prev = photos[clampIndex(safeIndex - 1, total)]?.url;
     [next, prev].forEach((url) => {
-      if (!url) return;
+      const safeUrl = url ? safeImgSrc(url) : "";
+      if (!safeUrl) return;
       const img = new window.Image();
-      img.src = url;
+      img.src = cldThumb(safeUrl, 1600);
     });
   }, [photos, safeIndex, total]);
 
@@ -71,18 +83,32 @@ export default function PhotoViewer({
         className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="min-w-0 truncate text-sm font-medium">
+        <p className="min-w-0 flex-1 truncate text-sm font-medium">
           {title ? `${title} · ` : ""}
           {labels.page(safeIndex + 1, total)}
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
-          aria-label={labels.close}
-        >
-          <X size={16} /> {labels.close}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {originalHref && (
+            <a
+              href={originalHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={labels.openOriginal}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
+            >
+              <ExternalLink size={16} />
+              <span className="hidden sm:inline">{labels.openOriginal}</span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
+            aria-label={labels.close}
+          >
+            <X size={16} /> {labels.close}
+          </button>
+        </div>
       </div>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4">
@@ -104,12 +130,14 @@ export default function PhotoViewer({
           className="flex h-full w-full items-center justify-center"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- user-uploaded photo URL */}
-          <img
-            src={photo.url}
-            alt={labels.page(safeIndex + 1, total)}
-            className="max-h-[82vh] max-w-full object-contain"
-          />
+          {photoSrc && (
+            // eslint-disable-next-line @next/next/no-img-element -- user-uploaded photo URL
+            <img
+              src={cldThumb(photoSrc, 1600)}
+              alt={labels.page(safeIndex + 1, total)}
+              className="max-h-[82vh] max-w-full object-contain"
+            />
+          )}
         </div>
 
         {total > 1 && (

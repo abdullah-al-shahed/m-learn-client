@@ -7,6 +7,7 @@ import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
 import { formatDateTime } from "@/lib/format";
+import { safeHref, safeImgSrc } from "@/lib/safeUrl";
 import type { WrittenReview as WrittenReviewData } from "@/lib/types";
 
 type Props = {
@@ -144,7 +145,7 @@ export default function WrittenReview({ data, onSaved }: Props) {
             </p>
             <span
               className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                data.needsReview ? "bg-amber-100 text-amber-700" : "bg-green-100 text-success"
+                data.needsReview ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-800"
               }`}
             >
               {data.needsReview ? "Needs marking" : "Marked"}
@@ -156,7 +157,7 @@ export default function WrittenReview({ data, onSaved }: Props) {
           )}
           {data.exam.questionPaperUrl && (
             <a
-              href={data.exam.questionPaperUrl}
+              href={safeHref(data.exam.questionPaperUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-2 text-sm font-medium text-white hover:bg-white/20"
@@ -193,7 +194,7 @@ export default function WrittenReview({ data, onSaved }: Props) {
                   <div className="aspect-[4/5] bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail URL is transformed at runtime */}
                     <img
-                      src={cldThumb(photo.url, 400)}
+                      src={cldThumb(safeImgSrc(photo.url), 400)}
                       alt={`Page ${index + 1}`}
                       loading="lazy"
                       className="h-full w-full object-cover transition group-hover:scale-[1.01]"
@@ -283,7 +284,7 @@ export default function WrittenReview({ data, onSaved }: Props) {
                 <RotateCw size={16} className="-scale-x-100" /> Rotate
               </button>
               <a
-                href={currentPhoto.url}
+                href={safeHref(currentPhoto.url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/20"
@@ -314,7 +315,7 @@ export default function WrittenReview({ data, onSaved }: Props) {
             <div className="flex h-full w-full items-center justify-center overflow-auto">
               {/* eslint-disable-next-line @next/next/no-img-element -- original Cloudinary photo shown in viewer */}
               <img
-                src={currentPhoto.url}
+                src={safeImgSrc(currentPhoto.url)}
                 alt={`Answer page ${currentIndex + 1}`}
                 className="max-h-[80vh] max-w-full object-contain transition-transform duration-150"
                 style={{ transform: `rotate(${rotation}deg)` }}

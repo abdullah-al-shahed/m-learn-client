@@ -6,6 +6,7 @@ import Link from "next/link";
 import CourseForm from "@/components/admin/CourseForm";
 import { api, ApiError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
+import { safeImgSrc } from "@/lib/safeUrl";
 import type { Course } from "@/lib/types";
 
 export default function AdminCoursesPage() {
@@ -69,7 +70,7 @@ export default function AdminCoursesPage() {
           role="alert"
           className="card flex flex-col items-start gap-3 border-red-200 bg-red-50"
         >
-          <p className="text-sm text-danger">{error}</p>
+          <p className="text-sm text-red-700">{error}</p>
           <button type="button" onClick={retry} className="btn btn-outline">
             Try again
           </button>
@@ -92,10 +93,10 @@ export default function AdminCoursesPage() {
                 className="card flex min-w-0 items-center gap-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                  {course.coverUrl?.trim() ? (
+                  {safeImgSrc(course.coverUrl) ? (
                     // eslint-disable-next-line @next/next/no-img-element -- admin-configured Cloudinary URL
                     <img
-                      src={cldThumb(course.coverUrl, 320)}
+                      src={cldThumb(safeImgSrc(course.coverUrl), 320)}
                       alt={course.title}
                       loading="lazy"
                       className="h-full w-full object-cover"
@@ -121,7 +122,7 @@ export default function AdminCoursesPage() {
                 <span
                   className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold capitalize ${
                     course.status === "active"
-                      ? "bg-green-100 text-success"
+                      ? "bg-green-100 text-green-800"
                       : "bg-slate-100 text-muted"
                   }`}
                 >

@@ -91,6 +91,7 @@ export default function SignUpPage() {
             id="phone"
             name="phone"
             type="tel"
+            inputMode="tel"
             required
             autoComplete="tel"
             pattern="01[3-9][0-9]{8}"
@@ -109,6 +110,7 @@ export default function SignUpPage() {
             id="guardianPhone"
             name="guardianPhone"
             type="tel"
+            inputMode="tel"
             pattern="01[3-9][0-9]{8}"
             title={authText.phoneTitle}
             placeholder={authText.phonePlaceholder}
@@ -130,7 +132,7 @@ export default function SignUpPage() {
         {error && (
           <div
             role="alert"
-            className="animate-fade-up rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+            className="animate-fade-up rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
             {error}
           </div>

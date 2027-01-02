@@ -184,7 +184,7 @@ export default function StudentSidebar() {
                 </span>
                 {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                 {!collapsed && badge > 0 && (
-                  <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${item.badgeTone === "red" ? "bg-red-100 text-danger" : "bg-accent-400/25 text-brand-900"}`}>
+                  <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${item.badgeTone === "red" ? "bg-red-100 text-red-700" : "bg-accent-400/25 text-brand-900"}`}>
                     {badge > 9 ? "9+" : badge}
                   </span>
                 )}

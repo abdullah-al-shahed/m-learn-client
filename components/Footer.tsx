@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
+import { safeHref } from "@/lib/safeUrl";
 import type { SiteSettings } from "@/lib/types";
 import { useSiteSettings } from "@/lib/useSiteSettings";
 import { waLink } from "@/lib/whatsapp";
@@ -53,12 +54,12 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
 
   const socials = [
     social.facebook.trim() && {
-      href: social.facebook.trim(),
+      href: safeHref(social.facebook),
       label: commonText.facebook,
       icon: <FacebookIcon />,
     },
     social.youtube.trim() && {
-      href: social.youtube.trim(),
+      href: safeHref(social.youtube),
       label: commonText.youtube,
       icon: <YoutubeIcon />,
     },
@@ -111,24 +112,27 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
             {text.footer.quickLinks}
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {settings.footerLinks.map((link, index) => (
-              <li key={`${link.href}-${link.label}-${index}`}>
-                {isExternalHref(link.href) ? (
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="transition hover:text-accent-400"
-                  >
-                    {link.label}
-                  </a>
-                ) : (
-                  <Link href={link.href} className="transition hover:text-accent-400">
-                    {link.label}
-                  </Link>
-                )}
-              </li>
-            ))}
+            {settings.footerLinks.map((link, index) => {
+              const href = safeHref(link.href);
+              return (
+                <li key={`${link.href}-${link.label}-${index}`}>
+                  {isExternalHref(href) ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition hover:text-accent-400"
+                    >
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link href={href} className="transition hover:text-accent-400">
+                      {link.label}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
 
@@ -141,7 +145,7 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
               {contact.phone.trim() && (
                 <li className="flex items-start gap-3">
                   <Phone size={18} className="mt-0.5 shrink-0 text-accent-400" />
-                  <a href={`tel:${contact.phone}`} className="transition hover:text-white">
+                  <a href={safeHref(`tel:${contact.phone.replace(/\s+/g, "")}`)} className="transition hover:text-white">
                     {contact.phone}
                   </a>
                 </li>
@@ -163,7 +167,7 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
                 <li className="flex items-start gap-3">
                   <Mail size={18} className="mt-0.5 shrink-0 text-accent-400" />
                   <a
-                    href={`mailto:${contact.email}`}
+                    href={safeHref(`mailto:${contact.email.trim()}`)}
                     className="break-all transition hover:text-white"
                   >
                     {contact.email}
