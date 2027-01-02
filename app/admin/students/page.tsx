@@ -22,6 +22,7 @@ import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime, timeAgo } from "@/lib/format";
 import { resetMessage } from "@/lib/text";
+import { telHref } from "@/lib/safeUrl";
 import { waLink } from "@/lib/whatsapp";
 import type { StudentRow, StudentsResponse } from "@/lib/types";
 
@@ -592,7 +593,7 @@ export default function AdminStudentsPage() {
 
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       <a
-                        href={`tel:${student.phone}`}
+                        href={telHref(student.phone)}
                         className="text-brand-600 hover:underline"
                       >
                         {student.phone}

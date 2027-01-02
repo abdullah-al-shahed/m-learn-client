@@ -47,3 +47,13 @@ export function safeImgSrc(url: string | null | undefined): string {
   }
   return "";
 }
+
+// Safe tel: href: digits with an optional leading "+" only; "#" when fewer than 6 digits.
+export function telHref(phone: string | null | undefined): string {
+  if (typeof phone !== "string") return "#";
+  const trimmed = phone.trim();
+  const hasPlus = trimmed.startsWith("+");
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 6) return "#";
+  return `tel:${hasPlus ? "+" : ""}${digits}`;
+}

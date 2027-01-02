@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { telHref } from "@/lib/safeUrl";
 import type { ExamResultRow, ExamResultsResponse } from "@/lib/types";
 
 type Filter = "all" | "review" | "marked";
@@ -185,7 +186,7 @@ export default function ExamResultsPage() {
                           </span>
                         )}
                         {row.student?.phone && (
-                          <a href={`tel:${row.student.phone}`} className="hover:text-brand-600">
+                          <a href={telHref(row.student.phone)} className="hover:text-brand-600">
                             {row.student.phone}
                           </a>
                         )}

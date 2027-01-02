@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { API_URL } from "@/lib/config";
 import type { Course } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -10,7 +11,7 @@ function siteBaseUrl(): string {
 }
 
 async function fetchActiveCourseIds(): Promise<string[]> {
-  const apiBase = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+  const apiBase = API_URL;
   if (!apiBase) return [];
 
   try {

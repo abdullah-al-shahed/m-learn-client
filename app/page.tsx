@@ -11,12 +11,13 @@ import { GuardianReviews, StudentStories } from "@/components/home/ReviewsSectio
 import FaqSection from "@/components/home/FaqSection";
 import CtaSection from "@/components/home/CtaSection";
 import { fetchHomeContent } from "@/lib/content";
+import { API_URL } from "@/lib/config";
 import type { Course } from "@/lib/types";
 
 export const revalidate = 60;
 
 async function fetchCourses(): Promise<Course[]> {
-  const base = process.env.NEXT_PUBLIC_API_URL;
+  const base = API_URL;
   if (!base) return [];
 
   try {

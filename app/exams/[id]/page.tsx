@@ -433,8 +433,8 @@ export default function TakeExamPage() {
 
   if (authLoading || !user || (phase === "loading" && user.role !== "admin")) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
+      <div className="flex min-h-screen items-center justify-center gap-2 text-muted">
+        <Spinner /> {commonText.loading}
       </div>
     );
   }

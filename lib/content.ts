@@ -1,4 +1,5 @@
 import type { Faq, LinkItem, Notice, Review, SiteSettings, WhyCard } from "@/lib/types";
+import { API_URL } from "@/lib/config";
 import { DEFAULT_SETTINGS, TEXT_DEFAULTS } from "@/lib/siteDefaults";
 
 export type HomeContent = {
@@ -248,7 +249,7 @@ export async function fetchHomeContent(): Promise<HomeContent> {
     notices: [],
   };
 
-  const base = process.env.NEXT_PUBLIC_API_URL;
+  const base = API_URL;
   if (!base) return fallback;
 
   try {

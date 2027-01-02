@@ -1,6 +1,5 @@
+import { API_URL } from "@/lib/config";
 import { authLimitText, commonText, serverMessages } from "@/lib/text";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "mla_token";
 
 // An error that carries the HTTP status (401, 404, ...) and optional server code

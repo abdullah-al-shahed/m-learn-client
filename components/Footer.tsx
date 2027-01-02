@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
-import { safeHref } from "@/lib/safeUrl";
+import { safeHref, telHref } from "@/lib/safeUrl";
 import type { SiteSettings } from "@/lib/types";
 import { useSiteSettings } from "@/lib/useSiteSettings";
 import { waLink } from "@/lib/whatsapp";
@@ -145,7 +145,7 @@ export default function Footer({ settings: settingsProp }: FooterProps) {
               {contact.phone.trim() && (
                 <li className="flex items-start gap-3">
                   <Phone size={18} className="mt-0.5 shrink-0 text-accent-400" />
-                  <a href={safeHref(`tel:${contact.phone.replace(/\s+/g, "")}`)} className="transition hover:text-white">
+                  <a href={telHref(contact.phone)} className="transition hover:text-white">
                     {contact.phone}
                   </a>
                 </li>
