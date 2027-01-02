@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Field from "@/components/Field";
 import Spinner from "@/components/Spinner";
 import { api, ApiError } from "@/lib/api";
-import type { Course, Exam, ExamKind } from "@/lib/types";
+import type { Course, Exam, ExamKind, ExamUsage } from "@/lib/types";
 
 const CUSTOM = "__custom__";
 
@@ -18,17 +18,57 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+function toLocalDateTimeInput(value: string | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export default function ExamForm({
   courses,
+  exam,
   onCreated,
+  onSaved,
+  onCancelEdit,
 }: {
   courses: Course[];
-  onCreated: (exam: Exam) => void;
+  exam?: Exam | null;
+  onCreated?: (exam: Exam) => void;
+  onSaved?: (exam: Exam) => void;
+  onCancelEdit?: () => void;
 }) {
+  const isEdit = Boolean(exam);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [courseChoice, setCourseChoice] = useState(""); // "", a course id, or CUSTOM
-  const [kind, setKind] = useState<ExamKind>("mcq");
+  const [usage, setUsage] = useState<ExamUsage | null>(null);
+  const [courseChoice, setCourseChoice] = useState(() => {
+    if (!exam) return "";
+    if (exam.course?._id) return exam.course._id;
+    if (exam.courseName) return CUSTOM;
+    return "";
+  }); // "", a course id, or CUSTOM
+  const [kind, setKind] = useState<ExamKind>(exam?.kind ?? "mcq");
+
+  useEffect(() => {
+    if (!exam?._id) return;
+    let cancelled = false;
+    api<ExamUsage>(`/api/exams/${exam._id}/usage`)
+      .then((data) => {
+        if (!cancelled) setUsage(data);
+      })
+      .catch(() => {
+        // Usage is only used to lock risky fields. If it fails, the server still enforces locks.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [exam?._id]);
+
+  const attemptsExist = (usage?.attempts ?? 0) > 0;
+  const kindLocked = isEdit; // changing kind would break existing question/answer data
+  const totalMarksLocked = isEdit && (exam?.kind ?? "mcq") === "written" && attemptsExist;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,14 +86,17 @@ export default function ExamForm({
 
     const isCustom = courseChoice === CUSTOM;
     const customName = String(form.get("courseName") ?? "").trim();
-    if (isCustom && !customName) {
+    if (!isEdit && isCustom && !customName) {
       setError("Type a name for this exam");
       return;
     }
 
     const questionPaperUrl = String(form.get("questionPaperUrl") ?? "").trim();
     const instructions = String(form.get("instructions") ?? "").trim();
-    const totalMarks = Number(form.get("totalMarks"));
+    // Disabled inputs are omitted from FormData; use the stored value when locked.
+    const totalMarks = totalMarksLocked
+      ? Number(exam?.totalMarks ?? 0)
+      : Number(form.get("totalMarks"));
     const passMarks = Number(form.get("passMarks") || 0);
     const maxPhotos = Number(form.get("maxPhotos") || 10);
 
@@ -92,44 +135,94 @@ export default function ExamForm({
     setError("");
     setSubmitting(true);
 
-    try {
-      const data = await api<{ exam: Exam }>("/api/exams", {
-        method: "POST",
-        body: {
-          title: String(form.get("title") ?? "").trim(),
-          kind,
-          ...(isCustom ? { courseName: customName } : { course: courseChoice }),
-          startAt: start.toISOString(),
-          endAt: end.toISOString(),
-          durationMin: Number(form.get("durationMin")),
-          passMarks,
-          attemptLimit: Number(form.get("attemptLimit") || 1),
-          ...(kind === "written"
-            ? {
-                totalMarks,
-                questionPaperUrl,
-                instructions: instructions || undefined,
-                maxPhotos,
-              }
-            : {}),
-        },
-      });
+    const title = String(form.get("title") ?? "").trim();
+    const durationMin = Number(form.get("durationMin"));
+    const attemptLimit = Number(form.get("attemptLimit") || 1);
 
-      const course = courses.find((c) => c._id === courseChoice);
-      toast.success(
-        kind === "written"
-          ? "Written exam created."
-          : "Exam created. Now add questions.",
-      );
-      formElement.reset();
-      setCourseChoice("");
-      setKind("mcq");
-      onCreated({
-        ...data.exam,
-        course: course ? { _id: course._id, title: course.title } : null,
-      });
+    try {
+      if (isEdit && exam) {
+        const body: Record<string, unknown> = {};
+        if (title !== exam.title) body.title = title;
+        // Course association: server updateExam currently doesn't accept course/courseName;
+        // only send when unchanged is not possible - we omit to avoid server validation issues.
+        // (Server only updates course fields on create; updateExam has no course handler.)
+        if (toLocalDateTimeInput(exam.startAt) !== String(form.get("startAt") ?? "")) body.startAt = start.toISOString();
+        if (toLocalDateTimeInput(exam.endAt) !== String(form.get("endAt") ?? "")) body.endAt = end.toISOString();
+        if (durationMin !== exam.durationMin) body.durationMin = durationMin;
+        if (passMarks !== (exam.passMarks ?? 0)) body.passMarks = passMarks;
+        if (attemptLimit !== (exam.attemptLimit ?? 1)) body.attemptLimit = attemptLimit;
+        if (kind === "written") {
+          if (questionPaperUrl !== (exam.questionPaperUrl ?? "")) body.questionPaperUrl = questionPaperUrl;
+          if (instructions !== (exam.instructions ?? "")) body.instructions = instructions;
+          if (maxPhotos !== (exam.maxPhotos ?? 10)) body.maxPhotos = maxPhotos;
+          if (!totalMarksLocked && totalMarks !== exam.totalMarks) body.totalMarks = totalMarks;
+        }
+
+        if (Object.keys(body).length === 0) {
+          toast.success("No changes to save");
+          onSaved?.(exam);
+          return;
+        }
+
+        const data = await api<{ exam: Exam }>(`/api/exams/${exam._id}`, {
+          method: "PATCH",
+          body,
+        });
+        toast.success("Exam updated");
+        onSaved?.({
+          ...data.exam,
+          course:
+            data.exam.course && typeof data.exam.course === "object" && "title" in data.exam.course
+              ? data.exam.course
+              : exam.course ?? null,
+        });
+      } else {
+        const data = await api<{ exam: Exam }>("/api/exams", {
+          method: "POST",
+          body: {
+            title,
+            kind,
+            ...(isCustom ? { courseName: customName } : { course: courseChoice }),
+            startAt: start.toISOString(),
+            endAt: end.toISOString(),
+            durationMin,
+            passMarks,
+            attemptLimit,
+            ...(kind === "written"
+              ? {
+                  totalMarks,
+                  questionPaperUrl,
+                  instructions: instructions || undefined,
+                  maxPhotos,
+                }
+              : {}),
+          },
+        });
+
+        const course = courses.find((c) => c._id === courseChoice);
+        toast.success(
+          kind === "written"
+            ? "Written exam created."
+            : "Exam created. Now add questions.",
+        );
+        formElement.reset();
+        setCourseChoice("");
+        setKind("mcq");
+        onCreated?.({
+          ...data.exam,
+          course: course ? { _id: course._id, title: course.title } : data.exam.course ?? null,
+        });
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      if (err instanceof ApiError && err.status === 409 && err.code === "EXAM_LOCKED") {
+        setError(err.message || "This exam already has student attempts and that field is locked.");
+        // refresh usage so the UI locks the field
+        if (exam?._id) {
+          api<ExamUsage>(`/api/exams/${exam._id}/usage`).then(setUsage).catch(() => {});
+        }
+      } else {
+        setError(err instanceof ApiError ? err.message : "Something went wrong");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -137,19 +230,33 @@ export default function ExamForm({
 
   return (
     <form onSubmit={handleSubmit} className="card animate-fade-up space-y-5">
-      <h2 className="text-lg font-semibold text-ink">New exam</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className="text-lg font-semibold text-ink">{isEdit ? "Edit exam" : "New exam"}</h2>
+        {isEdit && onCancelEdit && (
+          <button type="button" onClick={onCancelEdit} className="btn btn-outline">
+            Cancel
+          </button>
+        )}
+      </div>
+
+      {isEdit && attemptsExist && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Students have already taken this exam. Total marks (written exams) and the exam type are locked.
+        </div>
+      )}
 
       <div>
         <p className="mb-2 text-sm font-medium text-ink">Type</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <button
             type="button"
-            onClick={() => setKind("mcq")}
+            onClick={() => { if (!kindLocked) setKind("mcq"); }}
+            disabled={kindLocked}
             className={`rounded-xl border px-4 py-3 text-left transition ${
               kind === "mcq"
                 ? "border-brand-900 bg-brand-50 text-brand-900"
                 : "border-line bg-white text-muted hover:bg-slate-50"
-            }`}
+            } ${kindLocked ? "cursor-not-allowed opacity-70" : ""}`}
             aria-pressed={kind === "mcq"}
           >
             <span className="block text-sm font-semibold">MCQ exam</span>
@@ -159,12 +266,13 @@ export default function ExamForm({
           </button>
           <button
             type="button"
-            onClick={() => setKind("written")}
+            onClick={() => { if (!kindLocked) setKind("written"); }}
+            disabled={kindLocked}
             className={`rounded-xl border px-4 py-3 text-left transition ${
               kind === "written"
                 ? "border-brand-900 bg-brand-50 text-brand-900"
                 : "border-line bg-white text-muted hover:bg-slate-50"
-            }`}
+            } ${kindLocked ? "cursor-not-allowed opacity-70" : ""}`}
             aria-pressed={kind === "written"}
           >
             <span className="block text-sm font-semibold">
@@ -175,6 +283,9 @@ export default function ExamForm({
             </span>
           </button>
         </div>
+        {kindLocked && (
+          <p className="mt-2 text-xs text-muted">Exam type cannot be changed after creation.</p>
+        )}
       </div>
 
       <Field label="Exam title" htmlFor="title">
@@ -183,6 +294,7 @@ export default function ExamForm({
           name="title"
           required
           maxLength={150}
+          defaultValue={exam?.title ?? ""}
           placeholder="e.g. Monthly Test"
           className="input"
         />
@@ -194,6 +306,7 @@ export default function ExamForm({
           value={courseChoice}
           onChange={(e) => setCourseChoice(e.target.value)}
           required
+          disabled={isEdit}
           className="input"
         >
           <option value="" disabled>
@@ -206,6 +319,9 @@ export default function ExamForm({
           ))}
           <option value={CUSTOM}>Other (type my own name)</option>
         </select>
+        {isEdit && (
+          <p className="mt-2 text-xs text-muted">Course cannot be changed from this form.</p>
+        )}
       </Field>
 
       {courseChoice === CUSTOM && (
@@ -219,8 +335,10 @@ export default function ExamForm({
             name="courseName"
             required
             maxLength={100}
+            defaultValue={exam?.courseName ?? ""}
             placeholder="e.g. Class 10 Model Test"
             className="input"
+            disabled={isEdit}
           />
         </Field>
       )}
@@ -237,6 +355,7 @@ export default function ExamForm({
               name="questionPaperUrl"
               type="url"
               required
+              defaultValue={exam?.questionPaperUrl ?? ""}
               placeholder="https://..."
               className="input"
             />
@@ -252,6 +371,7 @@ export default function ExamForm({
               name="instructions"
               maxLength={1000}
               rows={4}
+              defaultValue={exam?.instructions ?? ""}
               placeholder="e.g. Write clearly, take one photo per page."
               className="input min-h-28 py-3"
             />
@@ -266,6 +386,7 @@ export default function ExamForm({
             name="startAt"
             type="datetime-local"
             required
+            defaultValue={toLocalDateTimeInput(exam?.startAt)}
             className="input"
           />
         </Field>
@@ -275,6 +396,7 @@ export default function ExamForm({
             name="endAt"
             type="datetime-local"
             required
+            defaultValue={toLocalDateTimeInput(exam?.endAt)}
             className="input"
           />
         </Field>
@@ -289,6 +411,7 @@ export default function ExamForm({
             min={1}
             required
             inputMode="numeric"
+            defaultValue={exam?.durationMin ?? ""}
             placeholder="30"
             className="input"
           />
@@ -302,9 +425,14 @@ export default function ExamForm({
               min={1}
               required
               inputMode="numeric"
+              defaultValue={exam?.totalMarks ?? ""}
               placeholder="100"
               className="input"
+              disabled={totalMarksLocked}
             />
+            {totalMarksLocked && (
+              <p className="mt-2 text-xs text-muted">Locked because students have already taken this exam.</p>
+            )}
           </Field>
         )}
         <Field label="Pass marks" htmlFor="passMarks">
@@ -313,7 +441,7 @@ export default function ExamForm({
             name="passMarks"
             type="number"
             min={0}
-            defaultValue={0}
+            defaultValue={exam?.passMarks ?? 0}
             inputMode="numeric"
             className="input"
           />
@@ -324,7 +452,7 @@ export default function ExamForm({
             name="attemptLimit"
             type="number"
             min={1}
-            defaultValue={1}
+            defaultValue={exam?.attemptLimit ?? 1}
             inputMode="numeric"
             className="input"
           />
@@ -341,7 +469,7 @@ export default function ExamForm({
               type="number"
               min={1}
               max={20}
-              defaultValue={10}
+              defaultValue={exam?.maxPhotos ?? 10}
               inputMode="numeric"
               className="input"
             />
@@ -361,8 +489,10 @@ export default function ExamForm({
       <button type="submit" disabled={submitting} className="btn btn-primary w-full sm:w-auto">
         {submitting ? (
           <>
-            <Spinner /> Creating...
+            <Spinner /> {isEdit ? "Saving..." : "Creating..."}
           </>
+        ) : isEdit ? (
+          "Save changes"
         ) : (
           "Create exam"
         )}

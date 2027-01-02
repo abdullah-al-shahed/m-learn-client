@@ -20,13 +20,13 @@ import WrittenExam from "@/components/exam/WrittenExam";
 import { commonText, examRunText, formatTrueFalse, optionLetters, studentText } from "@/lib/text";
 
 type StartResponse = {
-  attempt: {
-    _id: string;
-    endsAt: string;
-    answers?: Record<string, string>;
-  };
-  questions: ExamQuestion[];
+  message?: string;
+  attemptId: string;
+  startedAt?: string;
+  endsAt: string;
   serverTime?: string;
+  answers?: Record<string, string>;
+  questions: ExamQuestion[];
 };
 
 type Phase = "loading" | "intro" | "running" | "submitted" | "error";
@@ -53,6 +53,32 @@ const SAVE_LABEL: Record<SaveState, { text: string; dot: string }> = {
   offline: { text: examRunText.saveOffline, dot: "bg-danger" },
 };
 
+function startExamError(err: unknown): string {
+  // Server returns this 403 for non-student roles (including admin). In the
+  // exam-start flow only, show a clear Bengali message instead of the generic
+  // permission text (which would be confusing on a student exam page).
+  if (err instanceof ApiError && err.status === 403 && err.message === "You do not have permission to do this") {
+    return examRunText.adminCannotTake;
+  }
+  return friendlyError(err, examRunText.fallbackStartError);
+}
+
+function rawErrorDetail(err: unknown): string {
+  if (process.env.NODE_ENV === "production") return "";
+  if (err instanceof ApiError) {
+    const code = err.code ? ` [${err.code}]` : "";
+    return `${err.status}: ${err.message}${code}`;
+  }
+  if (err instanceof Error) return `${err.name}: ${err.message}`;
+  return String(err);
+}
+
+function logDevError(context: string, err: unknown): void {
+  if (process.env.NODE_ENV === "production") return;
+  const stack = err instanceof Error && err.stack ? err.stack : err;
+  console.error(context, stack, err);
+}
+
 export default function TakeExamPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -61,6 +87,8 @@ export default function TakeExamPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [exam, setExam] = useState<Exam | null>(null);
   const [error, setError] = useState("");
+  const [errorDetail, setErrorDetail] = useState("");
+  const [startRetryInfo, setStartRetryInfo] = useState<{ message: string; detail: string } | null>(null);
   const [starting, setStarting] = useState(false);
 
   const [attemptId, setAttemptId] = useState("");
@@ -99,7 +127,7 @@ export default function TakeExamPage() {
 
   // Load exam info for the intro screen
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !user || user.role !== "student") return;
     let cancelled = false;
 
     api<{ exams: Exam[] }>("/api/exams")
@@ -108,6 +136,7 @@ export default function TakeExamPage() {
         const found = data.exams.find((item) => item._id === id);
         if (!found) {
           setError(examRunText.notFound);
+          setErrorDetail("");
           setPhase("error");
           return;
         }
@@ -116,61 +145,119 @@ export default function TakeExamPage() {
       })
       .catch((err) => {
         if (cancelled) return;
+        // Stale/expired token: api.ts already cleared the token and dispatched
+        // mla:unauthorized, but handle it here too so this page never gets stuck
+        // on a generic error when the session is no longer valid.
+        if (err instanceof ApiError && err.status === 401) {
+          // api.ts already cleared the stale token and dispatched mla:unauthorized.
+          router.replace(`/sign-in?next=${encodeURIComponent(`/exams/${id}`)}`);
+          return;
+        }
         setError(friendlyError(err, examRunText.fallbackLoadError));
+        setErrorDetail(rawErrorDetail(err));
         setPhase("error");
       });
 
     return () => {
       cancelled = true;
     };
-  }, [id, authLoading, user]);
+  }, [id, authLoading, user, router]);
 
   async function handleStart() {
+    if (user?.role === "admin") {
+      setError(examRunText.adminCannotTake);
+      setErrorDetail("");
+      setPhase("error");
+      return;
+    }
     setStarting(true);
     setError("");
+    setErrorDetail("");
+    setStartRetryInfo(null);
     try {
-      // Starts a new attempt, or resumes the one already in progress
-      const data = await api<StartResponse>(`/api/exams/${id}/start`, {
-        method: "POST",
-      });
-
-      const aid = data.attempt._id;
-      const merged: Record<string, string> = {
-        ...(data.attempt.answers ?? {}),
-      };
-
-      // Answers kept on this phone that the server may not have yet
+      // 1) API call only. A failure here means /start itself failed.
+      let data: StartResponse;
       try {
-        const raw = localStorage.getItem(backupKey(aid));
-        if (raw) {
-          const local = JSON.parse(raw) as Record<string, string>;
-          for (const [qid, value] of Object.entries(local)) {
-            if (merged[qid] !== value) {
-              merged[qid] = value;
-              dirtyRef.current.add(qid);
-            }
-          }
+        // Starts a new attempt, or resumes the one already in progress
+        data = await api<StartResponse>(`/api/exams/${id}/start`, {
+          method: "POST",
+        });
+      } catch (err) {
+        logDevError("Exam start request failed:", err);
+        if (err instanceof ApiError && err.status === 401) {
+          // Stale/expired token. api.ts clears the rejected token and signals
+          // AuthProvider; make sure we land on sign-in rather than the error card.
+          router.replace(`/sign-in?next=${encodeURIComponent(`/exams/${id}`)}`);
+          return;
         }
-      } catch {
-        /* ignore a broken backup */
+        if (err instanceof ApiError && err.status === 403 && err.code === "MUST_CHANGE_PASSWORD") {
+          // AuthProvider/StudentShell will redirect to /change-password; don't
+          // replace that with a generic exam error.
+          return;
+        }
+        setError(startExamError(err));
+        setErrorDetail(rawErrorDetail(err));
+        setPhase("error");
+        return;
       }
 
-      answersRef.current = merged;
-      offsetRef.current = data.serverTime
-        ? new Date(data.serverTime).getTime() - currentTime()
-        : 0;
-      endsAtRef.current = new Date(data.attempt.endsAt).getTime();
+      // 2) Post-processing AFTER a successful start/resume. The attempt already
+      // exists on the server, so a failure here must never show "could not start".
+      try {
+        if (!data || typeof data.attemptId !== "string" || !data.attemptId) {
+          throw new Error("Start response is missing attemptId");
+        }
+        const endsAtMs = new Date(data.endsAt).getTime();
+        if (!Number.isFinite(endsAtMs)) {
+          throw new Error(`Invalid endsAt in start response: ${String(data.endsAt)}`);
+        }
+        const list = Array.isArray(data.questions) ? data.questions : [];
+        const aid = data.attemptId;
+        const merged: Record<string, string> = {
+          ...(data.answers ?? {}),
+        };
 
-      setAttemptId(aid);
-      setQuestions(data.questions);
-      setAnswers(merged);
-      setCurrent(0);
-      setRemaining(secondsLeft());
-      setSaveState(dirtyRef.current.size ? "pending" : "saved");
-      setPhase("running");
-    } catch (err) {
-      setError(friendlyError(err, examRunText.fallbackStartError));
-      setPhase("error");
+        dirtyRef.current.clear();
+        // Answers kept on this phone that the server may not have yet
+        try {
+          const raw = localStorage.getItem(backupKey(aid));
+          if (raw) {
+            const local = JSON.parse(raw) as Record<string, string> | null;
+            if (local && typeof local === "object" && !Array.isArray(local)) {
+              for (const [qid, value] of Object.entries(local)) {
+                if (typeof value === "string" && merged[qid] !== value) {
+                  merged[qid] = value;
+                  dirtyRef.current.add(qid);
+                }
+              }
+            }
+          }
+        } catch {
+          /* ignore a broken backup */
+        }
+
+        answersRef.current = merged;
+        const serverMs = data.serverTime ? new Date(data.serverTime).getTime() : NaN;
+        offsetRef.current = Number.isFinite(serverMs) ? serverMs - currentTime() : 0;
+        endsAtRef.current = endsAtMs;
+
+        submittedRef.current = false;
+        setAttemptId(aid);
+        setQuestions(list);
+        setAnswers(merged);
+        setCurrent(0);
+        setRemaining(secondsLeft());
+        setSaveState(dirtyRef.current.size ? "pending" : "saved");
+        setPhase("running");
+      } catch (err) {
+        logDevError("Exam start post-processing failed:", err);
+        // Stay on the exam intro with a neutral retry button that resumes via /start.
+        setStartRetryInfo({
+          message: examRunText.startUiRetry,
+          detail: rawErrorDetail(err),
+        });
+        setPhase("intro");
+      }
     } finally {
       setStarting(false);
     }
@@ -344,7 +431,7 @@ export default function TakeExamPage() {
 
   /* ---------- Screens ---------- */
 
-  if (phase === "loading" || authLoading || !user) {
+  if (authLoading || !user || (phase === "loading" && user.role !== "admin")) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner />
@@ -354,12 +441,29 @@ export default function TakeExamPage() {
 
   const listHref = (exam?.kind ?? "mcq") === "written" ? "/written" : "/exams";
 
+  if (user.role === "admin") {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
+        <div className="card w-full text-center">
+          <p className="font-semibold text-ink">{examRunText.cannotOpen}</p>
+          <p className="mt-2 text-sm text-muted">{examRunText.adminCannotTake}</p>
+          <Link href="/exams" className="btn btn-primary mt-5">
+            {examRunText.backToExams}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (phase === "error") {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
         <div className="card w-full text-center">
           <p className="font-semibold text-ink">{examRunText.cannotOpen}</p>
           <p className="mt-2 text-sm text-muted">{error}</p>
+          {errorDetail && (
+            <p className="mt-2 break-words text-xs text-muted">{errorDetail}</p>
+          )}
           <Link href={listHref} className="btn btn-primary mt-5">
             {examRunText.backToExams}
           </Link>
@@ -432,6 +536,18 @@ export default function TakeExamPage() {
             ))}
           </ul>
 
+          {startRetryInfo && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
+            >
+              <p className="text-sm font-medium">{startRetryInfo.message}</p>
+              {startRetryInfo.detail && (
+                <p className="mt-2 break-words text-xs text-muted">{startRetryInfo.detail}</p>
+              )}
+            </div>
+          )}
+
           <button
             onClick={handleStart}
             disabled={starting}
@@ -440,6 +556,10 @@ export default function TakeExamPage() {
             {starting ? (
               <>
                 <Spinner /> {examRunText.starting}
+              </>
+            ) : startRetryInfo ? (
+              <>
+                <Play size={18} /> {commonText.tryAgain}
               </>
             ) : (
               <>

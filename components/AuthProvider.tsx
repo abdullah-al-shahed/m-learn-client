@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api, ApiError, tokenStore } from "@/lib/api";
 import { clearStudentSummaryCache } from "@/lib/useStudentSummary";
 import type { SignUpData, User } from "@/lib/types";
@@ -16,11 +17,26 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Pages that require a signed-in user (unlike /exams or /courses, which are public lists).
+function isSignedInPath(pathname: string): boolean {
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return true;
+  if (pathname === "/profile" || pathname === "/change-password") return true;
+  if (pathname === "/guide" || pathname === "/notices" || pathname === "/resources") {
+    return true;
+  }
+  if (pathname.startsWith("/results/")) return true;
+  if (pathname.startsWith("/exams/")) return true;
+  if (pathname.startsWith("/courses/") && pathname.endsWith("/learn")) return true;
+  return false;
+}
+
 export default function AuthProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -52,10 +68,11 @@ export default function AuthProvider({
     };
   }, []);
 
-  // If a mid-session API call returns 401 (e.g. account was deleted), clear auth state
+  // If a mid-session API call returns 401 (e.g. account was deleted), clear auth state.
+  // localStorage was already cleared by api.ts when it still held the rejected token;
+  // do not wipe a newer token another tab may have written.
   useEffect(() => {
     function handleUnauthorized() {
-      tokenStore.clear();
       clearStudentSummaryCache();
       setUser(null);
     }
@@ -64,6 +81,23 @@ export default function AuthProvider({
       window.removeEventListener("mla:unauthorized", handleUnauthorized);
     };
   }, []);
+
+  // When another tab changes mla_token (signed out or signed in as someone else),
+  // run the same reset as mla:unauthorized and leave pages that require sign-in.
+  useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== "mla_token") return;
+      clearStudentSummaryCache();
+      setUser(null);
+      if (isSignedInPath(window.location.pathname)) {
+        router.replace("/sign-in");
+      }
+    }
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [router]);
 
   // Server can require a student to change a temporary password (403 MUST_CHANGE_PASSWORD).
   // Flip the local flag so StudentShell redirects to /change-password. No network call.

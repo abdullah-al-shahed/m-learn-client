@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ExternalLink, Info, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, ExternalLink, Info, Pencil, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import DeleteExamModal from "@/components/admin/DeleteExamModal";
+import ExamForm from "@/components/admin/ExamForm";
 import QuestionForm from "@/components/admin/QuestionForm";
 import { api, ApiError } from "@/lib/api";
 import { examCourseLabel, formatDateTime } from "@/lib/format";
-import type { Exam, ExamUsage, Question } from "@/lib/types";
+import type { Course, Exam, ExamUsage, Question } from "@/lib/types";
 
 const TYPE_LABEL = {
   mcq: "MCQ",
@@ -38,6 +39,8 @@ export default function AdminExamDetailPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [usage, setUsage] = useState<ExamUsage | null>(null);
   const [lockAlert, setLockAlert] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [courses, setCourses] = useState<Course[]>([]);
 
   const isWritten = (exam?.kind ?? "mcq") === "written";
 
@@ -54,6 +57,12 @@ export default function AdminExamDetailPage() {
           return;
         }
         setExam(found);
+
+        api<{ courses: Course[] }>("/api/courses/admin/all")
+          .then((courseData) => {
+            if (!cancelled) setCourses(courseData.courses);
+          })
+          .catch(() => {});
 
         if ((found.kind ?? "mcq") === "written") {
           // Written exams have no questions endpoint.
@@ -94,6 +103,23 @@ export default function AdminExamDetailPage() {
     setError("");
     setExam(null);
     setQuestions(null);
+    reload();
+  }
+
+  function handleExamSaved(updated: Exam) {
+    setExam((prev) =>
+      prev
+        ? {
+            ...prev,
+            ...updated,
+            course:
+              updated.course && typeof updated.course === "object" && "title" in updated.course
+                ? updated.course
+                : prev.course,
+          }
+        : updated,
+    );
+    setEditing(false);
     reload();
   }
 
@@ -168,14 +194,35 @@ export default function AdminExamDetailPage() {
                 {examCourseLabel(exam)} · {formatDateTime(exam.startAt)} → {formatDateTime(exam.endAt)}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowDeleteModal(true)}
-              className="btn btn-outline shrink-0 border-red-200 text-danger hover:border-danger hover:bg-red-50"
-            >
-              <Trash2 size={18} /> Delete exam
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing((value) => !value)}
+                className="btn btn-outline shrink-0"
+              >
+                <Pencil size={18} /> {editing ? "Close editor" : "Edit exam"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="btn btn-outline shrink-0 border-red-200 text-danger hover:border-danger hover:bg-red-50"
+              >
+                <Trash2 size={18} /> Delete exam
+              </button>
+            </div>
           </div>
+
+          {editing && (
+            <div className="mt-6">
+              <ExamForm
+                key={exam._id}
+                courses={courses}
+                exam={exam}
+                onSaved={handleExamSaved}
+                onCancelEdit={() => setEditing(false)}
+              />
+            </div>
+          )}
 
           {isWritten ? (
             <div className="mt-6 card space-y-5">

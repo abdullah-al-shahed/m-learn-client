@@ -24,6 +24,11 @@ export class ApiError extends Error {
 
 export function friendlyError(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
+    // Network/CORS failures are thrown with status 0 and an already-localized
+    // message that is not in serverMessages; don't mask it with `fallback`.
+    if (err.status === 0 || err.message === commonText.serverUnreachable) {
+      return commonText.serverUnreachable;
+    }
     if (err.code === "RATE_LIMITED" || err.message === "Too many attempts. Please try again later.") {
       const retryAfter = err.data?.retryAfterSec;
       if (typeof retryAfter === "number" && Number.isFinite(retryAfter)) {
@@ -124,7 +129,11 @@ export async function api<T>(
         data.message === "Invalid or expired token" ||
         data.message === "Not signed in")
     ) {
-      tokenStore.clear();
+      // Only clear the saved token if it is still the one that was rejected;
+      // never resend with a different token (it may belong to another account).
+      if (tokenStore.get() === token) {
+        tokenStore.clear();
+      }
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("mla:unauthorized"));
       }

@@ -70,6 +70,18 @@ function currentTime(): number {
   return Date.now();
 }
 
+function rawStartErrorDetail(err: unknown): string {
+  if (process.env.NODE_ENV === "production") return "";
+  if (err instanceof Error) return `${err.name}: ${err.message}`;
+  return String(err);
+}
+
+function logStartDevError(context: string, err: unknown): void {
+  if (process.env.NODE_ENV === "production") return;
+  const stack = err instanceof Error && err.stack ? err.stack : err;
+  console.error(context, stack, err);
+}
+
 function formatClock(total: number): string {
   const h = Math.floor(total / 3600);
   const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
@@ -125,6 +137,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   const [phase, setPhase] = useState<Phase>("intro");
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
+  const [startRetryInfo, setStartRetryInfo] = useState<{ message: string; detail: string } | null>(null);
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -206,10 +219,17 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   }, [anyUploadActive, hasFailedUploads]);
 
   const startWithInfo = useCallback((data: WrittenStartInfo) => {
-    offsetRef.current = data.serverTime
-      ? new Date(data.serverTime).getTime() - currentTime()
-      : 0;
-    endsAtRef.current = new Date(data.endsAt).getTime();
+    if (!data || typeof data.attemptId !== "string" || !data.attemptId) {
+      throw new Error("Start response is missing attemptId");
+    }
+    const endsAtMs = new Date(data.endsAt).getTime();
+    if (!Number.isFinite(endsAtMs)) {
+      throw new Error(`Invalid endsAt in start response: ${String(data.endsAt)}`);
+    }
+    const serverMs = data.serverTime ? new Date(data.serverTime).getTime() : NaN;
+    offsetRef.current = Number.isFinite(serverMs) ? serverMs - currentTime() : 0;
+    endsAtRef.current = endsAtMs;
+    submittedRef.current = false;
     setAttemptId(data.attemptId);
     attemptIdRef.current = data.attemptId;
     setQuestionPaperUrl(data.questionPaperUrl || "");
@@ -217,7 +237,8 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
     const max = data.maxPhotos || exam.maxPhotos || 10;
     setMaxPhotos(max);
     maxPhotosRef.current = max;
-    const photos = (data.photos || []).map((p: WrittenPhoto) => ({
+    const photoList = Array.isArray(data.photos) ? data.photos : [];
+    const photos = photoList.map((p: WrittenPhoto) => ({
       url: p.url,
       publicId: p.publicId,
       width: p.width,
@@ -232,19 +253,42 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   async function handleStart() {
     setStarting(true);
     setStartError("");
+    setStartRetryInfo(null);
     setStartErrorAlreadySubmitted(false);
     try {
-      const data = await api<WrittenStartInfo>(`/api/exams/${exam._id}/start`, { method: "POST" });
-      startWithInfo(data);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      if (msg === "Photo upload is not configured") {
-        setStartError(writtenText.uploadNotConfigured);
-      } else if (err instanceof ApiError && (err.message === "This attempt is already submitted" || err.message === "You have no attempts left for this exam")) {
-        setStartErrorAlreadySubmitted(true);
-        setStartError(err.message);
-      } else {
-        setStartError(friendlyError(err, examRunText.fallbackStartError));
+      // 1) API call only
+      let data: WrittenStartInfo;
+      try {
+        data = await api<WrittenStartInfo>(`/api/exams/${exam._id}/start`, { method: "POST" });
+      } catch (err) {
+        logStartDevError("Written exam start request failed:", err);
+        if (err instanceof ApiError && (err.status === 401 || (err.status === 403 && err.code === "MUST_CHANGE_PASSWORD"))) {
+          // AuthProvider / StudentShell handle sign-in and password-change redirects.
+          return;
+        }
+        const msg = err instanceof Error ? err.message : "";
+        if (msg === "Photo upload is not configured") {
+          setStartError(writtenText.uploadNotConfigured);
+        } else if (err instanceof ApiError && (err.message === "This attempt is already submitted" || err.message === "You have no attempts left for this exam")) {
+          setStartErrorAlreadySubmitted(true);
+          setStartError(err.message);
+        } else {
+          setStartError(friendlyError(err, examRunText.fallbackStartError));
+        }
+        return;
+      }
+
+      // 2) Post-processing AFTER a successful start/resume: never report a
+      // display/setup failure as "could not start" when the attempt exists.
+      try {
+        startWithInfo(data);
+      } catch (err) {
+        logStartDevError("Written exam start post-processing failed:", err);
+        // Stay on intro; the retry button calls /start again, which resumes.
+        setStartRetryInfo({
+          message: examRunText.startUiRetry,
+          detail: rawStartErrorDetail(err),
+        });
       }
     } finally {
       setStarting(false);
@@ -616,10 +660,23 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
             </div>
           )}
 
+          {startRetryInfo && (
+            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+              <p className="text-sm font-medium">{startRetryInfo.message}</p>
+              {startRetryInfo.detail && (
+                <p className="mt-2 break-words text-xs text-muted">{startRetryInfo.detail}</p>
+              )}
+            </div>
+          )}
+
           <button onClick={handleStart} disabled={starting} className="btn btn-primary w-full min-h-12 text-base">
             {starting ? (
               <>
                 <Spinner /> {examRunText.starting}
+              </>
+            ) : startRetryInfo ? (
+              <>
+                <Play size={18} /> {commonText.tryAgain}
               </>
             ) : (
               <>

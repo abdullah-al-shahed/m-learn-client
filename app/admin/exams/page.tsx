@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ClipboardList, Plus, Trash2, Trophy, X } from "lucide-react";
+import { ClipboardList, Pencil, Plus, Trash2, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import DeleteExamModal from "@/components/admin/DeleteExamModal";
 import ExamForm from "@/components/admin/ExamForm";
@@ -17,6 +17,7 @@ export default function AdminExamsPage() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [showForm, setShowForm] = useState(false);
+  const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null);
 
@@ -54,6 +55,19 @@ export default function AdminExamsPage() {
   function handleCreated(exam: Exam) {
     setExams((previous) => [exam, ...(previous ?? [])]);
     setShowForm(false);
+  }
+
+  function handleUpdated(exam: Exam) {
+    setExams((previous) =>
+      previous
+        ? previous.map((item) => (item._id === exam._id ? { ...item, ...exam } : item))
+        : previous,
+    );
+    setEditingExam(null);
+    // Refresh from server so populated fields (e.g. course) stay accurate
+    api<{ exams: Exam[] }>("/api/exams/admin/all")
+      .then((data) => setExams(data.exams))
+      .catch(() => {});
   }
 
   async function togglePublish(exam: Exam) {
@@ -94,7 +108,10 @@ export default function AdminExamsPage() {
           </p>
         </div>
         <button
-          onClick={() => setShowForm((value) => !value)}
+          onClick={() => {
+            setEditingExam(null);
+            setShowForm((value) => !value);
+          }}
           className={`btn shrink-0 ${showForm ? "btn-outline" : "btn-primary"}`}
         >
           {showForm ? (
@@ -112,6 +129,18 @@ export default function AdminExamsPage() {
       {showForm && (
         <div className="mt-6">
           <ExamForm courses={courses} onCreated={handleCreated} />
+        </div>
+      )}
+
+      {editingExam && (
+        <div className="mt-6">
+          <ExamForm
+            key={editingExam._id}
+            courses={courses}
+            exam={editingExam}
+            onSaved={handleUpdated}
+            onCancelEdit={() => setEditingExam(null)}
+          />
         </div>
       )}
 
@@ -219,6 +248,17 @@ export default function AdminExamsPage() {
                     ) : (
                       "Publish"
                     )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowForm(false);
+                      setEditingExam(exam);
+                    }}
+                    className="btn btn-outline"
+                  >
+                    <Pencil size={18} /> Edit
                   </button>
 
                   <Link
