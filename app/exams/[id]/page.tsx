@@ -13,11 +13,11 @@ import {
 } from "lucide-react";
 import Spinner from "@/components/Spinner";
 import { useAuth } from "@/components/AuthProvider";
-import { api, friendlyError } from "@/lib/api";
+import { api, ApiError, friendlyError } from "@/lib/api";
 import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
 import type { Exam, ExamQuestion } from "@/lib/types";
 import WrittenExam from "@/components/exam/WrittenExam";
-import { commonText, examRunText, studentText } from "@/lib/text";
+import { commonText, examRunText, formatTrueFalse, optionLetters, studentText } from "@/lib/text";
 
 type StartResponse = {
   attempt: {
@@ -32,7 +32,7 @@ type StartResponse = {
 type Phase = "loading" | "intro" | "running" | "submitted" | "error";
 type SaveState = "saved" | "pending" | "saving" | "offline";
 
-const LETTERS = ["A", "B", "C", "D", "E", "F"];
+const LETTERS = optionLetters;
 const AUTOSAVE_MS = 30000;
 const backupKey = (attemptId: string) => `mla_attempt_${attemptId}`;
 function currentTime(): number {
@@ -79,9 +79,11 @@ export default function TakeExamPage() {
   const dirtyRef = useRef<Set<string>>(new Set());
   const offsetRef = useRef(0); // server time minus device time
   const endsAtRef = useRef(0);
-  const savingRef = useRef(false);
+  const savingRef = useRef<Promise<boolean> | null>(null);
   const submittingRef = useRef(false);
   const submittedRef = useRef(false);
+  const timeUpSubmitFailedRef = useRef(false);
+  const [timeUpSubmitFailed, setTimeUpSubmitFailed] = useState(false);
 
   const secondsLeft = useCallback(() => {
     const serverNow = currentTime() + offsetRef.current;
@@ -192,45 +194,49 @@ export default function TakeExamPage() {
   // Send only the changed answers to the server
   const saveNow = useCallback(async (): Promise<boolean> => {
     if (!attemptId) return true;
-
-    while (savingRef.current) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+    if (savingRef.current) {
+      await savingRef.current;
+      if (dirtyRef.current.size === 0) return true;
     }
     if (dirtyRef.current.size === 0) return true;
 
-    const ids = Array.from(dirtyRef.current);
-    const payload: Record<string, string> = {};
-    ids.forEach((qid) => {
-      payload[qid] = answersRef.current[qid] ?? "";
-    });
-
-    savingRef.current = true;
-    setSaveState("saving");
-    try {
-      await api(`/api/attempts/${attemptId}/answers`, {
-        method: "PATCH",
-        body: { answers: payload },
-      });
-      // Keep it marked dirty if the student changed it again while saving
+    const run = (async (): Promise<boolean> => {
+      const ids = Array.from(dirtyRef.current);
+      const payload: Record<string, string> = {};
       ids.forEach((qid) => {
-        if ((answersRef.current[qid] ?? "") === payload[qid]) {
-          dirtyRef.current.delete(qid);
-        }
+        payload[qid] = answersRef.current[qid] ?? "";
       });
-      setSaveState(dirtyRef.current.size ? "pending" : "saved");
-      return true;
-    } catch (err) {
-      console.error("Auto-save failed:", err);
-      setSaveState("offline");
-      return false;
-    } finally {
-      savingRef.current = false;
-    }
+
+      setSaveState("saving");
+      try {
+        await api(`/api/attempts/${attemptId}/answers`, {
+          method: "PATCH",
+          body: { answers: payload },
+        });
+        // Keep it marked dirty if the student changed it again while saving
+        ids.forEach((qid) => {
+          if ((answersRef.current[qid] ?? "") === payload[qid]) {
+            dirtyRef.current.delete(qid);
+          }
+        });
+        setSaveState(dirtyRef.current.size ? "pending" : "saved");
+        return true;
+      } catch {
+        setSaveState("offline");
+        return false;
+      } finally {
+        savingRef.current = null;
+      }
+    })();
+
+    savingRef.current = run;
+    return run;
   }, [attemptId]);
 
   const submitExam = useCallback(
     async (auto: boolean) => {
       if (submittedRef.current || submittingRef.current) return;
+      if (timeUpSubmitFailedRef.current && auto) return;
       submittingRef.current = true;
       setSubmitting(true);
       setSubmitError("");
@@ -253,6 +259,23 @@ export default function TakeExamPage() {
         setConfirmOpen(false);
         setPhase("submitted");
       } catch (err) {
+        if (err instanceof ApiError && err.message === "This attempt is already submitted") {
+          submittedRef.current = true;
+          try {
+            localStorage.removeItem(backupKey(attemptId));
+          } catch {
+            /* ignore */
+          }
+          setConfirmOpen(false);
+          setPhase("submitted");
+          return;
+        }
+        if (auto && err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) {
+          timeUpSubmitFailedRef.current = true;
+          setTimeUpSubmitFailed(true);
+          setSubmitError(examRunText.submitFailed);
+          return;
+        }
         setSubmitError(friendlyError(err, examRunText.fallbackSubmitError));
       } finally {
         submittingRef.current = false;
@@ -294,18 +317,30 @@ export default function TakeExamPage() {
   useEffect(() => {
     if (phase !== "running" || remaining !== 0) return;
 
-    const first = setTimeout(() => {
+    const tick = () => {
+      if (submittedRef.current || timeUpSubmitFailedRef.current) return;
       submitExam(true);
-    }, 0);
-    const retry = setInterval(() => {
-      submitExam(true);
-    }, 5000);
+    };
+    const first = setTimeout(tick, 0);
+    const retry = setInterval(tick, 5000);
 
     return () => {
       clearTimeout(first);
       clearInterval(retry);
     };
   }, [phase, remaining, submitExam]);
+
+  // Warn before closing when there are unsaved answers
+  useEffect(() => {
+    if (phase !== "running") return;
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      if (dirtyRef.current.size > 0 || savingRef.current) {
+        e.preventDefault();
+      }
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [phase]);
 
   /* ---------- Screens ---------- */
 
@@ -487,7 +522,7 @@ export default function TakeExamPage() {
                 key={q._id}
                 onClick={() => setCurrent(index)}
                 aria-label={examRunText.goToQuestion(index + 1)}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition ${
                   active
                     ? "bg-brand-800 text-white ring-2 ring-accent-400"
                     : answered
@@ -555,7 +590,7 @@ export default function TakeExamPage() {
                         : "border-line bg-white text-muted hover:border-slate-300"
                     }`}
                   >
-                    {value}
+                    {formatTrueFalse(value)}
                   </button>
                 );
               })}
@@ -649,7 +684,7 @@ export default function TakeExamPage() {
       )}
 
       {/* Time is up */}
-      {timeUp && (
+      {timeUp && !timeUpSubmitFailed && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
           <div className="card w-full max-w-sm space-y-3 text-center">
             <Spinner />
@@ -659,6 +694,23 @@ export default function TakeExamPage() {
                 {submitError} {examRunText.retrying}
               </p>
             )}
+          </div>
+        </div>
+      )}
+
+      {timeUp && timeUpSubmitFailed && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
+          <div className="card w-full max-w-sm space-y-4 text-center">
+            <p className="text-lg font-semibold text-ink">{examRunText.submitFailed}</p>
+            <p className="text-sm text-muted">{submitError}</p>
+            <div className="flex flex-col gap-2">
+              <Link href="/dashboard/results" className="btn btn-primary w-full min-h-11">
+                {studentText.results.title}
+              </Link>
+              <Link href="/dashboard" className="btn btn-outline w-full min-h-11">
+                {studentText.nav.home}
+              </Link>
+            </div>
           </div>
         </div>
       )}

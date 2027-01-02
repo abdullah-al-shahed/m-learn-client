@@ -66,9 +66,13 @@ export default function ExamListView({ kind }: { kind: "mcq" | "written" }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState<number>(0);
+  const [clockReady, setClockReady] = useState(false);
 
   useEffect(() => {
-    const tick = () => setNow(Date.now());
+    const tick = () => {
+      setNow(Date.now());
+      setClockReady(true);
+    };
     const initial = window.setTimeout(tick, 0);
     const timer = window.setInterval(tick, 30000);
     return () => {
@@ -97,7 +101,8 @@ export default function ExamListView({ kind }: { kind: "mcq" | "written" }) {
     setAttempt((n) => n + 1);
   }
 
-  const filtered = exams ? exams.filter((exam) => (exam.kind ?? "mcq") === kind) : null;
+  const filtered =
+    exams && clockReady ? exams.filter((exam) => (exam.kind ?? "mcq") === kind) : null;
   const sorted = filtered
     ? [...filtered].sort((a, b) => {
         const sa = getStatus(a, now);

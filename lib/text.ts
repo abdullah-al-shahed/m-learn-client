@@ -383,6 +383,9 @@ export const examRunText = {
   keepWorking: "চালিয়ে যাও",
   timeUp: "সময় শেষ! তোমার পরীক্ষা জমা হচ্ছে...",
   retrying: "আবার চেষ্টা হচ্ছে...",
+  trueLabel: "\u09B8\u09A4\u09CD\u09AF",
+  falseLabel: "\u09AE\u09BF\u09A5\u09CD\u09AF\u09BE",
+  submitFailed: "\u099C\u09AE\u09BE \u09A6\u09C7\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964 \u0986\u09AE\u09BE\u09B0 \u09AB\u09B2\u09BE\u09AB\u09B2 \u09AA\u09C7\u099C\u09C7 \u0997\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0996\u09CB\u0964",
 };
 
 export const courseText = {
@@ -473,6 +476,16 @@ export const resultText = {
 export const writtenText = {
   badge: "লিখিত",
   maxPhotosLabel: "সর্বোচ্চ ছবি",
+  saving: "\u09B8\u09C7\u09AD \u09B9\u099A\u09CD\u099B\u09C7\u2026",
+  photoWord: "\u099B\u09AC\u09BF",
+  dismiss: "\u09AC\u09BE\u09A6 \u09A6\u09BE\u0993",
+  errNetwork: "\u09A8\u09C7\u099F \u09A0\u09BF\u0995 \u09A8\u09C7\u0987, \u099B\u09AC\u09BF \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09CB\u0964",
+  errUpload: "\u099B\u09AC\u09BF \u0986\u09AA\u09B2\u09CB\u09A1 \u09B9\u09AF\u09BC\u09A8\u09BF\u0964 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09CB\u0964",
+  errRead: "\u099B\u09AC\u09BF\u099F\u09BE \u09AA\u09A1\u09BC\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964 \u0985\u09A8\u09CD\u09AF \u098F\u0995\u099F\u09BE \u099B\u09AC\u09BF \u09A6\u09BE\u0993\u0964",
+  timeUpNoPhoto: "\u09B8\u09AE\u09AF\u09BC \u09B6\u09C7\u09B7 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7, \u0995\u09BF\u09A8\u09CD\u09A4\u09C1 \u0995\u09CB\u09A8\u09CB \u099B\u09AC\u09BF \u099C\u09AE\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF\u0964",
+  timeUpFailed: "\u099C\u09AE\u09BE \u09A6\u09C7\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964 \u0986\u09AE\u09BE\u09B0 \u09AB\u09B2\u09BE\u09AB\u09B2 \u09AA\u09C7\u099C\u09C7 \u0997\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0996\u09CB\u0964",
+  goResults: "\u0986\u09AE\u09BE\u09B0 \u09AB\u09B2\u09BE\u09AB\u09B2",
+  goHome: "\u09B9\u09CB\u09AE",
   tips: [
     "\"শুরু করো\" চাপলে সময় গোনা শুরু হবে।",
     "প্রশ্নপত্র নতুন ট্যাবে খুলবে। খাতায় উত্তর লিখে প্রতিটি পাতার পরিষ্কার ছবি তোলো।",
@@ -591,6 +604,7 @@ export const photoText = {
   compressing: "ছবি ছোট করা হচ্ছে…",
   uploading: "ছবি আপলোড হচ্ছে…",
   saved: "ছবি সেভ হয়েছে",
+  removing: "\u099B\u09AC\u09BF \u09B8\u09B0\u09BE\u09A8\u09CB \u09B9\u099A\u09CD\u099B\u09C7\u2026",
   removed: "ছবি সরানো হয়েছে",
   failed: "ছবি আপলোড করা যায়নি। আবার চেষ্টা করো।",
   notImage: "শুধু ছবি (JPG, PNG বা WebP) দাও।",
@@ -598,6 +612,24 @@ export const photoText = {
   notConfigured: "এখন ছবি আপলোড বন্ধ আছে। পরে চেষ্টা করো।",
   confirmRemove: "ছবি সরিয়ে দেবে? তখন কার্টুন অবতার দেখা যাবে।",
 };
+export const optionLetters = ["\u0995", "\u0996", "\u0997", "\u0998", "\u0999", "\u099A"];
+
+export function formatTrueFalse(value: string): string {
+  const v = value.trim().toLowerCase();
+  if (v === "true") return examRunText.trueLabel;
+  if (v === "false") return examRunText.falseLabel;
+  return value;
+}
+
+export const errorPageText = {
+  notFoundTitle: "\u09AA\u09C7\u099C\u099F\u09BE \u0996\u09C1\u0981\u099C\u09C7 \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF",
+  notFoundText: "\u09A4\u09C1\u09AE\u09BF \u09AF\u09C7 \u09AA\u09C7\u099C\u099F\u09BE \u0996\u09C1\u0981\u099C\u099B \u09B8\u09C7\u099F\u09BE \u09A8\u09C7\u0987, \u0985\u09A5\u09AC\u09BE \u09B8\u09B0\u09BF\u09AF\u09BC\u09C7 \u09AB\u09C7\u09B2\u09BE \u09B9\u09AF\u09BC\u09C7\u099B\u09C7\u0964",
+  errorTitle: "\u0995\u09BF\u099B\u09C1 \u098F\u0995\u099F\u09BE \u0997\u09CB\u09B2\u09AE\u09BE\u09B2 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7",
+  errorText: "\u098F\u0995\u099F\u09C1 \u09AA\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09CB\u0964",
+  retry: "\u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09CB",
+  home: "\u09B9\u09CB\u09AE \u09AA\u09C7\u099C\u09C7 \u09AF\u09BE\u0993",
+};
+
 export const serverMessages: Record<string, string> = {
   "Add at least one photo of your answer sheet": "জমা দেওয়ার আগে অন্তত একটি ছবি যোগ করো।",
   "Photo upload is not configured": photoText.notConfigured,

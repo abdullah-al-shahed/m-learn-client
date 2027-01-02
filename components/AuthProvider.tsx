@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, ApiError, tokenStore } from "@/lib/api";
+import { clearStudentSummaryCache } from "@/lib/useStudentSummary";
 import type { SignUpData, User } from "@/lib/types";
 
 type AuthContextValue = {
@@ -55,6 +56,7 @@ export default function AuthProvider({
   useEffect(() => {
     function handleUnauthorized() {
       tokenStore.clear();
+      clearStudentSummaryCache();
       setUser(null);
     }
     window.addEventListener("mla:unauthorized", handleUnauthorized);
@@ -68,6 +70,7 @@ export default function AuthProvider({
       "/api/auth/sign-in",
       { method: "POST", body: { identifier, password }, auth: false }
     );
+    clearStudentSummaryCache();
     tokenStore.set(data.token);
     setUser(data.user);
     return data.user;
@@ -85,6 +88,7 @@ export default function AuthProvider({
 
   function signOut() {
     tokenStore.clear();
+    clearStudentSummaryCache();
     setUser(null);
   }
 

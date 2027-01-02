@@ -220,7 +220,7 @@ export default function ProfilePage() {
                       ? photoText.compressing
                       : photoBusy === "uploading"
                         ? `${photoText.uploading} ${photoProgress}%`
-                        : photoText.remove}
+                        : photoText.removing}
                   </span>
                 )}
               </div>

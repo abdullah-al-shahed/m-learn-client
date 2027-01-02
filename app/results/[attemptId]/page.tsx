@@ -13,9 +13,14 @@ import { api, friendlyError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
 import { formatDateTimeBn } from "@/lib/format";
 import type { ResultDetail, ResultQuestion, StudentWrittenResult } from "@/lib/types";
-import { commonText, resultText, studentText, writtenText } from "@/lib/text";
-
-const LETTERS = ["A", "B", "C", "D", "E", "F"];
+import {
+  commonText,
+  formatTrueFalse,
+  optionLetters,
+  resultText,
+  studentText,
+  writtenText,
+} from "@/lib/text";
 
 type Verdict = { label: string; className: string };
 
@@ -76,7 +81,7 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
                 className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2 text-sm ${style}`}
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-muted ring-1 ring-line">
-                  {LETTERS[i]}
+                  {optionLetters[i]}
                 </span>
                 <span className="flex-1 text-ink">{option}</span>
                 {picked && <span className="text-xs font-semibold text-muted">{resultText.yourAnswer}</span>}
@@ -91,12 +96,16 @@ function QuestionResult({ q, index, reveal }: { q: ResultQuestion; index: number
         <div className="space-y-1 pl-10 text-sm">
           <p className="text-muted">
             {resultText.yourAnswerColon}{" "}
-            <span className="font-semibold capitalize text-ink">{q.yourAnswer || resultText.none}</span>
+            <span className="font-semibold text-ink">
+              {q.yourAnswer ? formatTrueFalse(q.yourAnswer) : resultText.none}
+            </span>
           </p>
           {reveal && q.correctAnswer && (
             <p className="text-muted">
               {resultText.correctAnswerLabel}{" "}
-              <span className="font-semibold capitalize text-success">{q.correctAnswer}</span>
+              <span className="font-semibold text-success">
+                {formatTrueFalse(q.correctAnswer)}
+              </span>
             </p>
           )}
         </div>
@@ -187,7 +196,7 @@ function WrittenResultView({ result }: { result: StudentWrittenResult }) {
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-ink">{writtenText.yourPhotos}</h2>
           <span className="text-sm text-muted">
-            {result.photos.length} {result.photos.length === 1 ? "photo" : "photos"}
+            {result.photos.length} {writtenText.photoWord}
           </span>
         </div>
 

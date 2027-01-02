@@ -195,6 +195,9 @@ function hasBadQuestionRun(value) {
   return /\?{3,}/.test(value);
 }
 
+// Catches UTF-8 bytes decoded as Latin-1/CP1252 (e.g. "â€”", "Ã...", "Â...")
+const MOJIBAKE_RE = /\u00E2\u20AC|[\u00C2\u00C3][\u0080-\u00BF]/;
+
 const files = DIRS.flatMap((dir) => {
   const full = path.join(ROOT, dir);
   return fs.existsSync(full) ? walk(full) : [];
@@ -207,11 +210,20 @@ for (const file of files) {
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
 
   if (text.includes('\uFFFD')) {
-    // Report the first line containing FFFD
+    // Report lines containing FFFD
     const lines = text.split(/\r?\n/);
     for (let idx = 0; idx < lines.length; idx++) {
       if (lines[idx].includes('\uFFFD')) {
         problems.push({ file: rel, line: idx + 1, reason: 'contains U+FFFD replacement character', text: lines[idx].trim() });
+      }
+    }
+  }
+
+  if (MOJIBAKE_RE.test(text)) {
+    const lines = text.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx++) {
+      if (MOJIBAKE_RE.test(lines[idx])) {
+        problems.push({ file: rel, line: idx + 1, reason: 'contains likely mojibake (UTF-8 read as Latin-1)', text: lines[idx].trim() });
       }
     }
   }

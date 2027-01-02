@@ -213,7 +213,7 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <p className="min-w-0 line-clamp-2 break-words text-base font-bold text-ink">
-                {result.exam?.title ?? "â€”"}
+                {result.exam?.title ?? "\u2014"}
               </p>
               {(result.kind ?? result.exam?.kind ?? "mcq") === "written" && (
                 <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
@@ -223,7 +223,7 @@ function LastResultCard({ result }: { result: ResultSummary | null }) {
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="text-lg font-bold text-brand-800">
-                {result.score ?? "â€”"}
+                {result.score ?? "\u2014"}
                 <span className="text-sm font-medium text-muted">
                   {resultText.scoreSuffix(result.totalMarks)}
                 </span>
@@ -428,7 +428,7 @@ export default function DashboardPage() {
               <div className="mt-2 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-blue-50">
                 <span className="shrink-0 text-blue-100">{studentText.studentId}:</span>
                 <span className="min-w-0 break-all font-semibold tracking-wide text-white">
-                  {user.studentId || "â€”"}
+                  {user.studentId || "\u2014"}
                 </span>
               </div>
             </div>

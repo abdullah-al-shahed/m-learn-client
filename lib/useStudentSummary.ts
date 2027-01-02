@@ -7,25 +7,39 @@ import type { StudentSummary } from "@/lib/types";
 let cached: StudentSummary | null = null;
 let inFlight: Promise<StudentSummary> | null = null;
 let lastFetch = 0;
+let epoch = 0;
 const TTL_MS = 30_000;
 
 function nowMs(): number {
   return Date.now();
 }
 
+export function clearStudentSummaryCache(): void {
+  epoch += 1;
+  cached = null;
+  inFlight = null;
+  lastFetch = 0;
+}
+
 function load(force = false): Promise<StudentSummary> {
   if (!force && cached && nowMs() - lastFetch < TTL_MS) return Promise.resolve(cached);
   if (inFlight) return inFlight;
-  inFlight = api<StudentSummary>("/api/student/summary")
+  const reqEpoch = epoch;
+  const req = api<StudentSummary>("/api/student/summary")
     .then((data) => {
-      cached = data;
-      lastFetch = nowMs();
+      if (reqEpoch === epoch) {
+        cached = data;
+        lastFetch = nowMs();
+      }
       return data;
     })
     .finally(() => {
-      inFlight = null;
+      if (reqEpoch === epoch) {
+        inFlight = null;
+      }
     });
-  return inFlight;
+  inFlight = req;
+  return req;
 }
 
 export function useStudentSummary(enabled: boolean): StudentSummary | null {
@@ -46,5 +60,5 @@ export function useStudentSummary(enabled: boolean): StudentSummary | null {
     };
   }, [enabled]);
 
-  return summary;
+  return enabled ? summary : null;
 }

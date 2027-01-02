@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import PhotoViewer from "@/components/PhotoViewer";
 import Spinner from "@/components/Spinner";
-import { api, friendlyError } from "@/lib/api";
+import { api, ApiError, friendlyError } from "@/lib/api";
 import { cldThumb } from "@/lib/cloudinary";
 import { compressImage } from "@/lib/compressImage";
 import { examCourseLabel, formatDateTimeBn } from "@/lib/format";
@@ -40,6 +40,32 @@ type UploadItem = {
 const MAX_RETRIES = 2;
 const CONCURRENT_UPLOADS = 2;
 
+function uploadErrorMessage(err: unknown): string {
+  if (err instanceof Error) {
+    const msg = err.message;
+    if (msg === "Network error") return writtenText.errNetwork;
+    if (msg.startsWith("Upload failed")) return writtenText.errUpload;
+    if (msg === "Upload response parse failed") return writtenText.errUpload;
+    if (msg.toLowerCase().includes("compress") || msg.toLowerCase().includes("image")) return writtenText.errRead;
+  }
+  if (err && typeof err === "object" && "status" in err) {
+    const status = (err as { status?: number }).status;
+    if (status && status >= 400) return writtenText.errUpload;
+  }
+  return writtenText.errUpload;
+}
+
+function isAlreadySubmittedError(err: unknown): boolean {
+  return err instanceof ApiError && err.message === "This attempt is already submitted";
+}
+
+function isNonRetryableSubmitError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false; // network / unknown -> retryable
+  if (err.status === 408 || err.status === 429) return false;
+  return err.status >= 400 && err.status < 500;
+}
+
+
 function currentTime(): number {
   return Date.now();
 }
@@ -55,13 +81,15 @@ function isImageFile(file: File): boolean {
   return file.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 }
 
+type CloudinaryUpload = { public_id: string; secure_url: string; width?: number; height?: number; bytes?: number };
+
 function uploadToCloudinary(
   uploadUrl: string,
   fields: Record<string, string>,
   file: Blob,
   fileName: string,
   onProgress: (percent: number) => void,
-): Promise<{ public_id: string; secure_url: string; width?: number; height?: number; bytes?: number }> {
+): Promise<CloudinaryUpload> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const form = new FormData();
@@ -72,10 +100,11 @@ function uploadToCloudinary(
       if (!event.lengthComputable) return;
       onProgress(Math.round((event.loaded / event.total) * 100));
     };
+    xhr.timeout = 60_000;
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
-          resolve(JSON.parse(xhr.responseText) as { public_id: string; secure_url: string; width?: number; height?: number; bytes?: number });
+          resolve(JSON.parse(xhr.responseText) as CloudinaryUpload);
         } catch {
           reject(new Error("Upload response parse failed"));
         }
@@ -86,6 +115,7 @@ function uploadToCloudinary(
       reject(err);
     };
     xhr.onerror = () => reject(new Error("Network error"));
+    xhr.ontimeout = () => reject(new Error("Network error"));
     xhr.open("POST", uploadUrl);
     xhr.send(form);
   });
@@ -99,6 +129,8 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<SavedPhoto | null>(null);
+  const [timeUpSubmitFailed, setTimeUpSubmitFailed] = useState(false);
+  const [startErrorAlreadySubmitted, setStartErrorAlreadySubmitted] = useState(false);
 
   const [attemptId, setAttemptId] = useState("");
   const [questionPaperUrl, setQuestionPaperUrl] = useState("");
@@ -121,6 +153,9 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   const attemptIdRef = useRef("");
   const maxPhotosRef = useRef(exam.maxPhotos ?? 10);
   const runQueueRef = useRef<() => void>(() => {});
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+  const timeUpAtRef = useRef<number | null>(null);
+  const timeUpSubmitFailedRef = useRef(false);
 
   useEffect(() => {
     uploadsRef.current = uploads;
@@ -159,15 +194,16 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   const anyUploadActive = uploads.some(
     (u) => u.status === "compressing" || u.status === "uploading" || u.status === "saving",
   );
+  const hasFailedUploads = uploads.some((u) => u.status === "failed");
 
   useEffect(() => {
-    if (!anyUploadActive) return;
+    if (!anyUploadActive && !hasFailedUploads) return;
     function onBeforeUnload(e: BeforeUnloadEvent) {
       e.preventDefault();
     }
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [anyUploadActive]);
+  }, [anyUploadActive, hasFailedUploads]);
 
   const startWithInfo = useCallback((data: WrittenStartInfo) => {
     offsetRef.current = data.serverTime
@@ -196,6 +232,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   async function handleStart() {
     setStarting(true);
     setStartError("");
+    setStartErrorAlreadySubmitted(false);
     try {
       const data = await api<WrittenStartInfo>(`/api/exams/${exam._id}/start`, { method: "POST" });
       startWithInfo(data);
@@ -203,6 +240,9 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
       const msg = err instanceof Error ? err.message : "";
       if (msg === "Photo upload is not configured") {
         setStartError(writtenText.uploadNotConfigured);
+      } else if (err instanceof ApiError && (err.message === "This attempt is already submitted" || err.message === "You have no attempts left for this exam")) {
+        setStartErrorAlreadySubmitted(true);
+        setStartError(err.message);
       } else {
         setStartError(friendlyError(err, examRunText.fallbackStartError));
       }
@@ -228,16 +268,20 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   const doSubmit = useCallback(async (auto: boolean) => {
     if (submittedRef.current || submittingRef.current) return;
     if (!attemptIdRef.current) return;
-    // Never submit while uploads are active unless auto-timeup? spec: block new uploads at time up, but wait? 
-    // We'll wait for active uploads to finish on auto submit by retrying.
+    if (timeUpSubmitFailedRef.current && auto) return;
+
     const hasActive = uploadsRef.current.some(
       (u) => u.status === "compressing" || u.status === "uploading" || u.status === "saving",
     );
-    if (hasActive && auto) {
-      // retry loop will call again
-      return;
+    if (hasActive) {
+      if (auto) {
+        const waited = timeUpAtRef.current ? currentTime() - timeUpAtRef.current : 0;
+        if (waited < 20_000) return; // wait up to 20s for active uploads
+        // fall through and submit anyway after 20s
+      } else {
+        return;
+      }
     }
-    if (hasActive && !auto) return;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -249,6 +293,20 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
       setPhase("submitted");
       onDone?.();
     } catch (err) {
+      if (isAlreadySubmittedError(err)) {
+        submittedRef.current = true;
+        setConfirmOpen(false);
+        setPhase("submitted");
+        onDone?.();
+        return;
+      }
+      if (auto && isNonRetryableSubmitError(err)) {
+        timeUpSubmitFailedRef.current = true;
+        setTimeUpSubmitFailed(true);
+        const noPhotos = savedPhotosRef.current.length === 0;
+        setSubmitError(noPhotos ? writtenText.timeUpNoPhoto : writtenText.timeUpFailed);
+        return;
+      }
       setSubmitError(friendlyError(err, examRunText.fallbackSubmitError));
     } finally {
       submittingRef.current = false;
@@ -259,12 +317,13 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   // Time up: block new uploads + auto-submit (retry on failure)
   useEffect(() => {
     if (phase !== "running" || remaining !== 0) return;
-    const first = setTimeout(() => {
+    if (timeUpAtRef.current === null) timeUpAtRef.current = currentTime();
+    const tick = () => {
+      if (submittedRef.current || timeUpSubmitFailedRef.current) return;
       void doSubmit(true);
-    }, 0);
-    const retry = setInterval(() => {
-      void doSubmit(true);
-    }, 5000);
+    };
+    const first = setTimeout(tick, 0);
+    const retry = setInterval(tick, 5000);
     return () => {
       clearTimeout(first);
       clearInterval(retry);
@@ -278,7 +337,10 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   function removeUpload(localId: string) {
     setUploads((prev) => {
       const item = prev.find((u) => u.localId === localId);
-      if (item) URL.revokeObjectURL(item.previewUrl);
+      if (item) {
+        URL.revokeObjectURL(item.previewUrl);
+        previewUrlsRef.current.delete(item.previewUrl);
+      }
       return prev.filter((u) => u.localId !== localId);
     });
   }
@@ -287,12 +349,20 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
     activeUploadsRef.current += 1;
     try {
       updateUpload(item.localId, { status: "compressing", progress: 0, error: undefined });
-      const compressed = await compressImage(item.file);
-      updateUpload(item.localId, { status: "uploading", progress: 0 });
+      let compressed: Blob;
+      try {
+        compressed = await compressImage(item.file);
+      } catch (err) {
+        updateUpload(item.localId, { status: "failed", error: uploadErrorMessage(err) });
+        return;
+      }
 
-      let lastError: unknown = null;
+      // Step 1: upload to Cloudinary (retry only this step on failure)
+      let uploaded: CloudinaryUpload | null = null;
+      let lastUploadError: unknown = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         try {
+          updateUpload(item.localId, { status: "uploading", progress: 0, error: undefined });
           const sign = await api<{
             uploadUrl: string;
             apiKey: string;
@@ -303,15 +373,35 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
           for (const [k, v] of Object.entries(sign.params || {})) fields[k] = String(v);
           fields.api_key = sign.apiKey;
 
-          const uploaded = await uploadToCloudinary(
+          uploaded = await uploadToCloudinary(
             sign.uploadUrl,
             fields,
             compressed,
             "photo.jpg",
             (percent) => updateUpload(item.localId, { status: "uploading", progress: percent }),
           );
+          lastUploadError = null;
+          break;
+        } catch (err) {
+          lastUploadError = err;
+          const status = (err as { status?: number }).status;
+          const isRetryable =
+            !status || status >= 500 || (err instanceof Error && err.message === "Network error");
+          if (attempt >= MAX_RETRIES || !isRetryable) break;
+          await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        }
+      }
 
-          updateUpload(item.localId, { status: "saving", progress: 100 });
+      if (!uploaded) {
+        updateUpload(item.localId, { status: "failed", error: uploadErrorMessage(lastUploadError) });
+        return;
+      }
+
+      // Step 2: register the already-uploaded photo (retry only this step on failure)
+      let lastRegisterError: unknown = null;
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        try {
+          updateUpload(item.localId, { status: "saving", progress: 100, error: undefined });
           const res = await api<{ photos: WrittenPhoto[] }>(
             `/api/attempts/${attemptIdRef.current}/photos`,
             {
@@ -336,20 +426,15 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
           removeUpload(item.localId);
           return;
         } catch (err) {
-          lastError = err;
+          lastRegisterError = err;
           const status = (err as { status?: number }).status;
-          const isRetryable = !status || status >= 500 || (err instanceof Error && err.message === "Network error");
+          const isRetryable =
+            !status || status >= 500 || (err instanceof Error && err.message === "Network error");
           if (attempt >= MAX_RETRIES || !isRetryable) break;
-          // small backoff
           await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
         }
       }
-      const message =
-        lastError instanceof Error ? lastError.message : "Upload failed";
-      updateUpload(item.localId, { status: "failed", error: message });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Upload failed";
-      updateUpload(item.localId, { status: "failed", error: message });
+      updateUpload(item.localId, { status: "failed", error: uploadErrorMessage(lastRegisterError) });
     } finally {
       activeUploadsRef.current -= 1;
       runQueueRef.current();
@@ -373,6 +458,14 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
     runQueueRef.current = pumpQueue;
   }, [pumpQueue]);
 
+  useEffect(() => {
+    const urls = previewUrlsRef.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
+
   function handleFilesSelected(fileList: FileList | null) {
     if (!fileList || phase !== "running" || remaining === 0) return;
     const all = Array.from(fileList);
@@ -393,14 +486,18 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
     }
     if (chosen.length === 0) return;
 
-    const items: UploadItem[] = chosen.map((file, i) => ({
-      localId: `${currentTime()}-${i}-${Math.random().toString(36).slice(2)}`,
-      name: file.name,
-      previewUrl: URL.createObjectURL(file),
-      status: "compressing",
-      progress: 0,
-      file,
-    }));
+    const items: UploadItem[] = chosen.map((file, i) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrlsRef.current.add(previewUrl);
+      return {
+        localId: `${currentTime()}-${i}-${Math.random().toString(36).slice(2)}`,
+        name: file.name,
+        previewUrl,
+        status: "compressing" as const,
+        progress: 0,
+        file,
+      };
+    });
     // Add to UI as compressing-but-waiting; queue actual work.
     setUploads((prev) => [...prev, ...items]);
     pendingQueueRef.current.push(...items);
@@ -408,7 +505,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   }
 
   function retryFailed(item: UploadItem) {
-    if (remaining === 0) return;
+    if (remaining === 0 || timeUpSubmitFailedRef.current) return;
     updateUpload(item.localId, { status: "compressing", progress: 0, error: undefined });
     pendingQueueRef.current.push({ ...item, status: "compressing", progress: 0, error: undefined });
     pumpQueue();
@@ -441,7 +538,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
 
   const savedCount = savedPhotos.length;
   const inFlightCount = uploads.filter((u) => u.status !== "failed").length;
-  const canAddMore = savedCount + inFlightCount < maxPhotos && remaining !== 0 && !submitting && phase === "running";
+  const canAddMore = savedCount + inFlightCount < maxPhotos && remaining !== 0 && !submitting && phase === "running" && !timeUpSubmitFailed;
   const canSubmit = savedCount > 0 && !anyUploadActive && !submitting && phase === "running";
   const timeUp = remaining === 0;
   const lowTime = remaining !== null && remaining <= 300;
@@ -462,7 +559,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
   }
 
   if (phase === "intro") {
-    const already = /already submitted|no attempts/i.test(startError);
+    const already = startErrorAlreadySubmitted;
     return (
       <div className="mx-auto max-w-xl px-4 py-8">
         <Link
@@ -589,7 +686,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
             <label className={`btn btn-outline min-h-14 cursor-pointer ${!canAddMore ? "pointer-events-none opacity-50" : ""}`}>
               <Camera size={18} />
               <span>{writtenText.takePhoto}</span>
@@ -652,7 +749,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
                     <button
                       type="button"
                       onClick={() => setConfirmRemove(photo)}
-                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-danger"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:bg-red-50 hover:text-danger"
                       aria-label={writtenText.remove}
                       disabled={timeUp}
                     >
@@ -687,7 +784,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
                     <p className="text-xs font-medium text-ink">
                       {item.status === "compressing" && writtenText.compressing}
                       {item.status === "uploading" && writtenText.uploading(item.progress)}
-                      {item.status === "saving" && writtenText.saved}
+                      {item.status === "saving" && writtenText.saving}
                       {item.status === "failed" && writtenText.failed}
                     </p>
                     {item.status === "uploading" && (
@@ -696,7 +793,16 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
                       </div>
                     )}
                     {item.status === "failed" && item.error && (
-                      <p className="mt-1 line-clamp-2 text-[11px] text-danger">{item.error}</p>
+                      <div className="mt-1 flex items-start justify-between gap-2">
+                        <p className="line-clamp-2 text-[11px] text-danger">{item.error}</p>
+                        <button
+                          type="button"
+                          onClick={() => removeUpload(item.localId)}
+                          className="shrink-0 text-[11px] font-semibold text-muted underline"
+                        >
+                          {writtenText.dismiss}
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -717,7 +823,7 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
           </div>
         )}
 
-        <div className="sticky bottom-0 bg-canvas/95 pb-2 pt-2 backdrop-blur">
+        <div className="sticky bottom-0 bg-canvas/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
           <button
             type="button"
             onClick={() => { setSubmitError(""); setConfirmOpen(true); }}
@@ -785,12 +891,29 @@ export default function WrittenExam({ exam, onDone }: { exam: Exam; onDone?: () 
         />
       )}
 
-      {timeUp && submitting && (
+      {timeUp && submitting && !timeUpSubmitFailed && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
           <div className="card w-full max-w-sm space-y-3 text-center">
             <Spinner />
             <p className="font-semibold text-ink">{writtenText.timeUpPhotos}</p>
             {submitError && <p className="text-sm text-danger">{submitError} {examRunText.retrying}</p>}
+          </div>
+        </div>
+      )}
+
+      {timeUp && timeUpSubmitFailed && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/70 p-4">
+          <div className="card w-full max-w-sm space-y-4 text-center">
+            <p className="text-lg font-semibold text-ink">{writtenText.timeUpFailed}</p>
+            <p className="text-sm text-muted">{submitError}</p>
+            <div className="flex flex-col gap-2">
+              <Link href="/dashboard/results" className="btn btn-primary w-full min-h-11">
+                {writtenText.goResults}
+              </Link>
+              <Link href="/dashboard" className="btn btn-outline w-full min-h-11">
+                {writtenText.goHome}
+              </Link>
+            </div>
           </div>
         </div>
       )}
