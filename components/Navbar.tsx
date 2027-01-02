@@ -67,7 +67,7 @@ export default function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
         <Link
           href="/"
-          className={`min-w-0 flex-1 font-display text-lg font-semibold text-brand-900 ${
+          className={`inline-flex min-w-0 flex-1 items-center overflow-hidden font-display text-lg font-semibold text-brand-900 ${
             sidebar?.showSidebar ? "md:hidden" : ""
           }`}
           aria-label={siteName}
@@ -77,20 +77,23 @@ export default function Navbar() {
             logoUrl={settings.logoUrl}
             iconClassName="shrink-0 text-brand-600"
             imageClassName="h-9 w-auto shrink-0"
-            textClassName="min-w-0 flex-1 truncate"
+            textClassName="min-w-0 flex-1 truncate max-[340px]:hidden"
             priority
           />
         </Link>
 
-        <nav className="hidden items-center gap-5 text-sm font-medium md:flex">
+        <nav className="hidden items-center gap-1.5 text-sm font-medium md:flex" aria-label={text.nav.menu}>
           {navLinks.map((link) => {
             const active = link.kind === "route" && isRouteActive(pathname, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`whitespace-nowrap transition hover:text-brand-900 ${
-                  active ? "text-brand-900" : "text-muted"
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border-b-2 px-3 py-2 transition ${
+                  active
+                    ? "border-accent-400 bg-brand-50 font-semibold text-brand-800"
+                    : "border-transparent text-muted hover:bg-brand-50/70 hover:text-brand-900"
                 }`}
               >
                 {link.label}
@@ -99,7 +102,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-2 flex shrink-0 items-center gap-2 md:ml-0">
           <div className="hidden items-center gap-2 md:flex">
             {loading ? (
               <div className="h-11 w-24 animate-pulse rounded-xl bg-slate-200" />
@@ -133,7 +136,11 @@ export default function Navbar() {
 
           <div className="flex shrink-0 items-center gap-2 md:hidden">
             {showMobileAvatar && (
-              <Link href="/profile" aria-label={studentText.profile.title} className="shrink-0 rounded-full">
+              <Link
+                href="/profile"
+                aria-label={studentText.profile.title}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+              >
                 <Avatar name={user.name} avatar={user.avatar} photo={user.photo} size="sm" />
               </Link>
             )}
@@ -190,10 +197,11 @@ export default function Navbar() {
                       key={link.href}
                       href={link.href}
                       onClick={() => setOpen(false)}
-                      className={`rounded-xl px-4 py-3 text-sm font-medium transition ${
+                      aria-current={active ? "page" : undefined}
+                      className={`rounded-xl border-l-[3px] px-4 py-3 text-sm font-medium transition ${
                         active
-                          ? "bg-brand-50 text-brand-900"
-                          : "text-muted hover:bg-brand-50 hover:text-brand-900"
+                          ? "border-accent-400 bg-brand-50 font-semibold text-brand-800"
+                          : "border-transparent text-muted hover:bg-brand-50 hover:text-brand-900"
                       }`}
                     >
                       {link.label}

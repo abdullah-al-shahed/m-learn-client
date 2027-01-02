@@ -29,7 +29,7 @@ export default function SiteLogo({
   const showImage = cleanUrl.length > 0 && failedUrl !== cleanUrl;
 
   return (
-    <span className={`inline-flex min-w-0 items-center gap-2 ${className}`.trim()}>
+    <span className={`inline-flex min-w-0 max-w-full items-center gap-2 ${className}`.trim()}>
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- admin-configured external logo URL; next/image needs remote domain config.
         <img
